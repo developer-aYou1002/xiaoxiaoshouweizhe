@@ -1,3 +1,4 @@
+const Rewards = require('./rewards')
 const Endless = require('./endless')
 const Daily = require('./daily')
 const Trials = require('./trials')
@@ -109,6 +110,7 @@ function camp() {
   ${btn('work', '<b>⚒</b>工坊', 'shortcut')}
   ${btn('guide-0', '<b>✧</b>图鉴', 'shortcut guide')}
   ${btn('trials', '<b>⚑</b>' + Trials.tier(s)[0], 'shortcut trials')}
+  ${btn('rewards', '<b>◆</b>奖励' + (Rewards.amount(s) ? '<sup>!</sup>' : ''), 'shortcut rewards')}
   <div class="dock">
   ${btn('map', `<span>第 ${info.chapter + 1} 章 · ${info.title}</span><small>已过 ${info.local - 1}/20</small><b>地图 ›</b>`, 'map')}
   ${btn('start', `${s.locked ? '继续' : '挑战'}第 ${info.n} 关${info.boss ? ' · ' + info.boss : '　▶'}`, 'main')}
@@ -189,6 +191,9 @@ function upgrades() {
         .join(''),
   )
   ui.querySelector('.list').scrollTop = top
+}
+function rewards() {
+  panel('奖励中心', Rewards.page(s, btn))
 }
 function trials() {
   panel(
@@ -409,6 +414,11 @@ ui.onclick = (e) => {
     case 'tier':
       if (Trials.chooseTier(s, i)) save()
       return trials()
+    case 'collect':
+      if (Rewards.claim(s)) save()
+      return rewards()
+    case 'rewards':
+      return rewards()
     case 'trials':
       return trials()
     case 'guide':
@@ -470,7 +480,42 @@ canvas.onpointermove = aim
 canvas.onlostpointercapture = () => {
   if (b) b.aim = null
 }
+const awayKey = 'little-guards-away'
+function leave() {
+  if (!s || s.awaySince) return
+  Rewards.leave(s)
+  try {
+    if (storage && R.load(storage).rev === s.rev)
+      storage.setItem(awayKey, JSON.stringify([s.rev, s.awaySince]))
+  } catch {
+    warn('无法记录离线时间')
+  }
+}
+function back() {
+  if (!s) return
+  try {
+    if (storage) {
+      const stamp = JSON.parse(storage.getItem(awayKey))
+      if (!Array.isArray(stamp) || stamp[0] !== s.rev) return
+      if (Number.isSafeInteger(stamp[1]) && stamp[1] > 0) s.awaySince = stamp[1]
+      storage.removeItem(awayKey)
+    }
+  } catch {
+    warn('离线记录不可用')
+  }
+  const prior = s.away || 0
+  if (!Rewards.back(s) || prior === s.away) return
+  save()
+  if (ui.classList.contains('home')) camp()
+  else if (ui.querySelector('[data-do=collect]')) rewards()
+}
+window.addEventListener('pagehide', leave)
+window.addEventListener('pageshow', () => {
+  if (!document.hidden) back()
+})
 document.onvisibilitychange = () => {
+  if (document.hidden) leave()
+  else back()
   if (document.hidden && b && !paused) pause()
 }
 async function init() {
@@ -481,6 +526,7 @@ async function init() {
     warn('存储不可用 · 仅本次有效')
     s = R.fresh()
   }
+  if (!document.hidden) back()
   const images = await Promise.all(
     assets.map(async (url) => {
       const i = new Image()

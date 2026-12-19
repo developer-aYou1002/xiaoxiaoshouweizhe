@@ -461,3 +461,4 @@ aside:not(:empty) {
 .row.rank5{border-color:#ffba54}
 .home .guide { left:auto;right:3cqw } .unseen img{filter:grayscale(1);opacity:.62}
 .home .trials { top:70cqw; }
+.home .rewards { top:70cqw;left:auto;right:3cqw }
