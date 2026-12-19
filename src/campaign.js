@@ -176,6 +176,7 @@ function validate(s) {
     const base = k.replace(/[0-9]+$/, '')
     if (!count(n) || !Object.hasOwn(upgrades, base) || n > upgrades[base][2]) return false
   }
+  if (!require('./workshop').valid(s)) return false
   if (s.report !== undefined && !require('./report').valid(s.report)) return false
   if (s.pending === null) return true
   const { left, options, coins } = s.pending

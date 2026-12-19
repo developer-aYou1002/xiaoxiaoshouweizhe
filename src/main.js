@@ -1,3 +1,4 @@
+const W = require('./workshop')
 const Evo = require('./evolution')
 const report = require('./report').show
 const R = require('./campaign'),
@@ -102,6 +103,7 @@ function camp() {
   ]
   ui.innerHTML = `<nav>${coins()}<span>第 ${s.round} 周目</span>${sound()}</nav>
   <h1>小小守卫者</h1>
+  ${btn('work', '<b>⚒</b>工坊', 'shortcut')}
   <div class="dock">
   ${btn('map', `<span>第 ${info.chapter + 1} 章 · ${info.title}</span><small>已过 ${info.local - 1}/20</small><b>地图 ›</b>`, 'map')}
   ${btn('start', `${s.locked ? '继续' : '挑战'}第 ${info.n} 关${info.boss ? ' · ' + info.boss : '　▶'}`, 'main')}
@@ -182,6 +184,10 @@ function upgrades() {
         .join(''),
   )
   ui.querySelector('.list').scrollTop = top
+}
+function workshop(tab = 'gear', scroll = 0) {
+  panel('守卫工坊', stats() + W.page(s, tab, btn))
+  ui.querySelector('.list').scrollTop = scroll
 }
 function cards() {
   panel(
@@ -307,6 +313,11 @@ ui.onclick = (e) => {
       return map()
     case 'upgrade':
       return upgrades()
+    case 'work':
+      return workshop(key)
+    case 'forge':
+      if (W.buy(s, key)) save()
+      return workshop(W.items[key][0], ui.querySelector('.list').scrollTop)
     case 'cards':
       return cards()
     case 'hero':

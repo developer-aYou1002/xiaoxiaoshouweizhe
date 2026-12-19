@@ -446,3 +446,16 @@ aside:not(:empty) {
 .meter { display:grid;grid-template-columns: 25% 1fr 38%;gap:1cqw;align-items:center;text-align:right }
 .meter progress {width:100%;accent-color:#49dcbf}
 .recipe { color:#ffe392; }
+.home .shortcut {
+ position:absolute;top:47cqw;left:3cqw;border-radius:4cqw;
+ padding:2cqw 1.2cqw;min-width:16cqw;font-size:3.9cqw;
+ background:linear-gradient(#335685,#192846);color:#ffdf8c;
+}
+.shortcut b{display:block;font-size:6cqw;line-height:1.15}
+.strip{display:flex;gap:1cqw;margin:2cqw 0;flex-wrap:wrap}
+.strip button{font-size:3.7cqw;padding:1cqw 1.4cqw;flex:1;white-space:nowrap;min-height:10cqw}
+.strip .selected{background:#ffc454;color:#3e2b21;text-shadow:none}
+.row.rank2{border-color:#68dbb0}
+.row.rank3{border-color:#4ab6fd}
+.row.rank4{border-color:#d796ff}
+.row.rank5{border-color:#ffba54}

@@ -1,4 +1,5 @@
 const { create, strike } = require('./report')
+const W = require('./workshop')
 const Evo = require('./evolution')
 const mobs = require('./monsters')
 const waves = require('./waves')
@@ -21,10 +22,11 @@ function stats(s) {
         (1 + 0.09 * l('weapon')) *
         (1 + 0.08 * l('hero') + 0.085 * h) *
         (1 + 0.25 * (c.power || 0)) *
+        (1 + 0.06 * W.level(s, 'blade')) *
         (advanced ? 1.25 : 1),
     ),
-    hp: 1000 + 120 * l('hp'),
-    crit: 0.1 + 0.02 * (l('crit') + m[2]) + (h === 3 ? 0.2 : 0),
+    hp: 1000 + 90 * W.level(s, 'armor') + 120 * l('hp'),
+    crit: 0.1 + 0.02 * W.level(s, 'charm') + 0.02 * (l('crit') + m[2]) + (h === 3 ? 0.2 : 0),
     burst: 1.6 + 0.1 * l('burst'),
     interval:
       [0.405, 0.64, 0.54][w] /

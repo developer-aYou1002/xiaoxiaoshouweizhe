@@ -113,3 +113,20 @@ test('新章节开局三关有恢复期，第四关回归标准节奏', () => {
     )
   }
 })
+const W = require('../src/workshop')
+test('装备跨战斗生效，品质有上限并兼容无工坊的旧存档', () => {
+  const s = R.fresh(),
+    p = B.stats(s)
+  a.ok(R.validate(s))
+  a.ok(!W.buy(s, 'blade'))
+  s.gold = 50000
+  for (const k of ['blade', 'armor', 'charm']) {
+    for (let i = 0; i < 5; i++) a.ok(W.buy(s, k))
+    a.ok(!W.buy(s, k))
+  }
+  const b = B.battle(s)
+  a.ok(b.p.dmg > p.dmg && b.p.hp > p.hp && b.p.crit > p.crit)
+  a.ok(R.validate(s))
+  s.forge.blade = 6
+  a.ok(!R.validate(s))
+})
