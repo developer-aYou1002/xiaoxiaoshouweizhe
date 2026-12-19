@@ -360,3 +360,19 @@ test('困难加快攻城，大师多一名红标敌人，标准节奏不变', ()
     a.ok(Math.abs(attackers[0].siege - (3.6 - 0.35 * tier)) < 0.01)
   }
 })
+test('攻速与永久暴击解锁暗影，旧伤害搭配仍可用', () => {
+  const s = R.fresh()
+  s.cards.speed = 1
+  a.ok(!B.battle(s).evo.shadow)
+  s.levels.crit = 1
+  const b = B.battle(s, () => 0)
+  a.ok(b.evo.shadow)
+  advance(b, 1)
+  a.ok(b.nextShadow > 0)
+  const E = require('../src/evolution')
+  E.track(s, 4)
+  a.match(E.target(s), /已进化/)
+  delete s.levels.crit
+  s.cards.power = 1
+  a.ok(B.battle(s).evo.shadow)
+})

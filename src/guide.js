@@ -24,7 +24,7 @@ const foes = {
 function remember(s, b) {
   const found = new Set(s.found)
   if (b?.seen) for (const id of b.seen) found.add(id)
-  const cards = b?.evo ?? E.active(s.cards)
+  const cards = b?.evo ?? E.active(s.cards, s.levels.crit)
   for (const [id] of E.paths) if (cards[id]) found.add((b?.w ?? s.weapon) + id)
   s.found = [...found]
 }

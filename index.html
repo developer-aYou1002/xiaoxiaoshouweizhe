@@ -665,10 +665,19 @@ aside:not(:empty) {
         ["ice", "ice", "pierce", ["\u6781\u5BD2\u98DE\u5200", "\u971C\u7259\u5DE8\u65A7", "\u51B0\u6676\u5251\u6C14"], "\u7A7F\u900F\u65F6\u7206\u53D1\u51B0\u523A\uFF0C\u51BB\u7ED3\u5468\u56F4\u654C\u4EBA"],
         ["storm", "shock", "split", ["\u96F7\u9706\u98DE\u5200", "\u98CE\u66B4\u788E\u65A7", "\u5929\u96F7\u5251\u5F71"], "\u5206\u88C2\u6B66\u5668\u989D\u5916\u4F20\u5BFC\u4E24\u6B21\u95EA\u7535"],
         ["orbit", "multi", "return", ["\u4E07\u5203\u5F52\u5B97", "\u73AF\u661F\u6218\u65A7", "\u4E07\u5251\u5F52\u5B97\u9635"], "\u6BCF\u516D\u8F6E\u53EC\u51FA\u516D\u67C4\u73AF\u7ED5\u5175\u5668\uFF0C\u968F\u540E\u9F50\u5C04"],
-        ["shadow", "speed", "power", ["\u6697\u5F71\u98DE\u5200", "\u6697\u5F71\u5DE8\u65A7", "\u6697\u5F71\u98DE\u5251"], "\u66B4\u51FB\u540E\u751F\u6210\u8FFD\u8E2A\u5F71\u5203\uFF0C\u51B7\u5374 0.6 \u79D2"]
+        [
+          "shadow",
+          "speed",
+          "power",
+          ["\u6697\u5F71\u98DE\u5200", "\u6697\u5F71\u5DE8\u65A7", "\u6697\u5F71\u98DE\u5251"],
+          "\u6C38\u4E45\u66B4\u51FB\u7387 1 \u7EA7\u53EF\u66FF\u4EE3\u4F24\u5BB3\u5361\u3002\u66B4\u51FB\u751F\u6210\u8FFD\u8E2A\u5F71\u5203\uFF0C\u51B7\u5374 0.6 \u79D2"
+        ]
       ];
-      function active(cards2) {
-        return Object.fromEntries(paths.map(([id, x, y]) => [id, !!(cards2[x] && cards2[y])]));
+      function has(cards2, k, crit) {
+        return !!cards2[k] || k === "power" && crit > 0;
+      }
+      function active(cards2, crit = 0) {
+        return Object.fromEntries(paths.map(([id, x, y]) => [id, !!cards2[x] && has(cards2, y, crit)]));
       }
       function track(s2, i) {
         if (!Number.isInteger(i) || !paths[i]) return false;
@@ -684,18 +693,18 @@ aside:not(:empty) {
         const path = paths[s2.goals?.[s2.weapon]];
         if (!path) return "";
         const [, x, y, names] = path;
-        const missing = [x, y].filter((k) => !s2.cards[k]).map((k) => R2.cards[k][s2.weapon]);
+        const missing = [x, y].filter((k) => !has(s2.cards, k, s2.levels.crit)).map((k) => R2.cards[k][s2.weapon]);
         return '<small class="recipe">\u76EE\u6807 \xB7 ' + names[s2.weapon] + "\u3000" + (missing.length ? "\u8FD8\u5DEE " + missing.join("\u3001") : "\u5DF2\u8FDB\u5316") + "</small>";
       }
       function book(s2) {
         return paths.map(
-          ([, x, y, names, desc], i) => '<button data-do="track-' + i + '" class="row ' + (s2.goals?.[s2.weapon] === i ? "grade2" : s2.cards[x] && s2.cards[y] ? "grade1" : "") + '"><em>' + (s2.goals?.[s2.weapon] === i ? "\u2605 \u5DF2\u8FFD\u8E2A" : s2.cards[x] && s2.cards[y] ? "\u5DF2\u8FDB\u5316" : "\u8FFD\u8E2A") + "</em>" + names[s2.weapon] + "<small>" + [x, y].map((k) => (s2.cards[k] ? "\u2713 " : "\u25CB ") + R2.cards[k][s2.weapon]).join(" \uFF0B ") + "<br>" + desc + "</small></button>"
+          ([, x, y, names, desc], i) => '<button data-do="track-' + i + '" class="row ' + (s2.goals?.[s2.weapon] === i ? "grade2" : s2.cards[x] && has(s2.cards, y, s2.levels.crit) ? "grade1" : "") + '"><em>' + (s2.goals?.[s2.weapon] === i ? "\u2605 \u5DF2\u8FFD\u8E2A" : s2.cards[x] && has(s2.cards, y, s2.levels.crit) ? "\u5DF2\u8FDB\u5316" : "\u8FFD\u8E2A") + "</em>" + names[s2.weapon] + "<small>" + [x, y].map((k) => (has(s2.cards, k, s2.levels.crit) ? "\u2713 " : "\u25CB ") + R2.cards[k][s2.weapon]).join(" \uFF0B ") + "<br>" + desc + "</small></button>"
         ).join("");
       }
       function hint(s2, key) {
-        return paths.filter(([, x, y]) => [x, y].includes(key) && !s2.cards[key]).map(([id, x, y, names]) => {
+        return paths.filter(([, x, y]) => [x, y].includes(key) && !has(s2.cards, key, s2.levels.crit)).map(([id, x, y, names]) => {
           const other = key === x ? y : x;
-          return '<small class="recipe">' + (paths[s2.goals?.[s2.weapon]]?.[0] === id ? "\u2605 \u76EE\u6807\u63A8\u8350 \xB7 " : "") + (s2.cards[other] ? "\u2726 \u672C\u6B21\u8FDB\u5316" : "\u914D\u5408" + R2.cards[other][s2.weapon] + " \u2192 ") + names[s2.weapon] + "</small>";
+          return '<small class="recipe">' + (paths[s2.goals?.[s2.weapon]]?.[0] === id ? "\u2605 \u76EE\u6807\u63A8\u8350 \xB7 " : "") + (has(s2.cards, other, s2.levels.crit) ? "\u2726 \u672C\u6B21\u8FDB\u5316" : "\u914D\u5408" + R2.cards[other][s2.weapon] + " \u2192 ") + names[s2.weapon] + "</small>";
         }).join("");
       }
       function ground(b2, dt, hurt) {
@@ -821,7 +830,7 @@ aside:not(:empty) {
       function remember(s2, b2) {
         const found = new Set(s2.found);
         if (b2?.seen) for (const id of b2.seen) found.add(id);
-        const cards2 = b2?.evo ?? E.active(s2.cards);
+        const cards2 = b2?.evo ?? E.active(s2.cards, s2.levels.crit);
         for (const [id] of E.paths) if (cards2[id]) found.add((b2?.w ?? s2.weapon) + id);
         s2.found = [...found];
       }
@@ -1118,7 +1127,7 @@ aside:not(:empty) {
           speedFactor: (mod.speed ?? 1) * (1 + 0.08 * (s2.tier ?? 0)),
           scale: (mod.hp ?? 1) * enemyScale(info, s2.round) * require_trials().tier(s2)[1],
           bonus: require_trials().tier(s2)[2],
-          evo: Evo2.active(s2.cards),
+          evo: Evo2.active(s2.cards, s2.levels.crit),
           pools: [],
           nextShadow: 0,
           seen: /* @__PURE__ */ new Set(),

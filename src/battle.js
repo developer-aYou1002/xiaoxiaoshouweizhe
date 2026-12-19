@@ -120,7 +120,7 @@ function battle(s, rng = Math.random, mod = {}) {
     speedFactor: (mod.speed ?? 1) * (1 + 0.08 * (s.tier ?? 0)),
     scale: (mod.hp ?? 1) * enemyScale(info, s.round) * require('./trials').tier(s)[1],
     bonus: require('./trials').tier(s)[2],
-    evo: Evo.active(s.cards),
+    evo: Evo.active(s.cards, s.levels.crit),
     pools: [],
     nextShadow: 0,
     seen: new Set(),
