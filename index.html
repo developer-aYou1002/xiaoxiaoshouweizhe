@@ -707,8 +707,8 @@ aside:not(:empty) {
       function remember(s2, b2) {
         const found = new Set(s2.found);
         if (b2?.seen) for (const id of b2.seen) found.add(id);
-        const cards2 = E.active(s2.cards);
-        for (const [id] of E.paths) if (cards2[id]) found.add(s2.weapon + id);
+        const cards2 = b2?.evo ?? E.active(s2.cards);
+        for (const [id] of E.paths) if (cards2[id]) found.add((b2?.w ?? s2.weapon) + id);
         s2.found = [...found];
       }
       function page(s2, tab, btn2, img2, heroes2, arms2, portrait) {
@@ -950,7 +950,7 @@ aside:not(:empty) {
       function battle(s2, rng = Math.random, mod = {}) {
         const ticket = R2.begin(s2);
         if (!ticket) return null;
-        const info = stageInfo(ticket.stage), p = stats2(s2);
+        const info = stageInfo(ticket.stage), p = stats2(mod.progress === void 0 ? s2 : { ...s2, cleared: mod.progress });
         if (mod.endless) {
           info.limit = 46;
           info.duration = 17;
@@ -1429,7 +1429,7 @@ aside:not(:empty) {
         const b2 = require_battle().battle(
           { ...s2, cleared: stage - 1, cards: { [path[1]]: 1, [path[2]]: 1 } },
           rng,
-          { speed: type === 0 ? 1.2 : 1, hp: type === 1 ? 1.25 : 1 }
+          { progress: s2.cleared, speed: type === 0 ? 1.2 : 1, hp: type === 1 ? 1.25 : 1 }
         );
         b2.mode = "daily";
         b2.day = day;
@@ -1504,7 +1504,8 @@ aside:not(:empty) {
         if (r.pending) return null;
         const b2 = require_battle().battle(
           { ...s2, cleared: i * 20 + r.cleared, weapon: r.weapon, cards: r.cards },
-          rng
+          rng,
+          { progress: s2.cleared }
         );
         b2.mode = "replay";
         b2.title = "\u91CD\u73A9 \xB7 " + b2.title;
@@ -1787,7 +1788,8 @@ aside:not(:empty) {
       function enter(s2, rng) {
         if (s2.pending) return null;
         const b2 = require_battle().battle({ ...s2, cleared: R2.chapter(s2) * 20, cards: { ...s2.cards } }, rng, {
-          endless: true
+          endless: true,
+          progress: s2.cleared
         });
         b2.mode = "endless";
         b2.wave = 1;
@@ -2564,8 +2566,7 @@ aside:not(:empty) {
   var btn = (action, body, cls = "", disabled = false) => `<button data-do="${action}" class="${cls}" ${disabled ? "disabled" : ""}>${body}</button>`;
   var sound = () => btn("sound", s.muted ? "\u97F3\u6548\u5173" : "\u97F3\u6548\u5F00", "small");
   var coins = () => `<strong>\u25C6 ${s.gold}</strong>`;
-  var stats = () => {
-    const p = B.stats(s);
+  var stats = (p = B.stats(s)) => {
     return `<div class="stats">\u653B\u51FB ${p.dmg} \xD7 ${p.count}\u3000\u6BCF\u79D2 ${(1 / p.interval).toFixed(1)} \u8F6E\u3000\u66B4\u51FB ${Math.round(Math.min(1, p.crit) * 100)}%<br>\u9632\u7EBF ${p.hp}\u3000\u66B4\u4F24 ${Math.round(p.burst * 100)}%${p.advanced ? "\u3000\u6B66\u5668\u5DF2\u89C9\u9192" : ""}</div>`;
   };
   function panel(title, body, footer = btn("camp", "\u8FD4\u56DE\u8425\u5730", "main")) {
@@ -2732,7 +2733,7 @@ aside:not(:empty) {
     b.aim = null;
     panel(
       "\u6218\u6597\u6682\u505C",
-      `<h2>\u7B2C ${b.stage} \u5173 \xB7 ${b.title}</h2>${stats()}<p>\u677E\u624B\u81EA\u52A8\u653B\u51FB\uFF0C\u6309\u4F4F\u62D6\u52A8\u7784\u51C6\u3002</p><p>\u75BE\u5C04\u63D0\u9AD8\u653B\u901F\uFF0C\u51B0\u5C01\u963B\u6B62\u654C\u4EBA\u884C\u52A8\uFF0C\u843D\u96F7\u8F70\u51FB\u6700\u591A\u4E03\u540D\u654C\u4EBA\u3002</p><p>${R.heroes[b.h][3]} \xB7 ${R.heroes[b.h][4]}\u3002\u51FB\u6740\u6216\u7B49\u5F85\u53EF\u5145\u80FD\uFF0C\u6EE1\u80FD\u4E14\u51B7\u5374\u7ED3\u675F\u540E\u53EF\u91CA\u653E\u3002</p>${sound()}`,
+      `<h2>${b.mode === "endless" ? "\u7B2C " + b.wave + " \u6CE2" : "\u7B2C " + b.stage + " \u5173"} \xB7 ${b.title}</h2>${stats(b.p)}<small>${R.weapons[b.w][0]} \xB7 ${Evo.paths.filter(([id]) => b.evo[id]).map((path) => path[3][b.w]).join("\u3001") || "\u5C1A\u672A\u8FDB\u5316"}</small><p>\u677E\u624B\u81EA\u52A8\u653B\u51FB\uFF0C\u6309\u4F4F\u62D6\u52A8\u7784\u51C6\u3002</p><p>\u75BE\u5C04\u63D0\u9AD8\u653B\u901F\uFF0C\u51B0\u5C01\u963B\u6B62\u654C\u4EBA\u884C\u52A8\uFF0C\u843D\u96F7\u8F70\u51FB\u6700\u591A\u4E03\u540D\u654C\u4EBA\u3002</p><p>${R.heroes[b.h][3]} \xB7 ${R.heroes[b.h][4]}\u3002\u51FB\u6740\u6216\u7B49\u5F85\u53EF\u5145\u80FD\uFF0C\u6EE1\u80FD\u4E14\u51B7\u5374\u7ED3\u675F\u540E\u53EF\u91CA\u653E\u3002</p>${sound()}`,
       (b.mode === "endless" ? btn("retire", "\u64A4\u79BB\u5E76\u7ED3\u7B97") : btn("camp", "\u56DE\u8425 \xB7 \u653E\u5F03\u672C\u573A\u6536\u76CA")) + btn("resume", "\u7EE7\u7EED\u6218\u6597", "main")
     );
   }
@@ -2769,10 +2770,10 @@ aside:not(:empty) {
     if (r?.pending) {
       return panel(
         "\u91CD\u73A9\u5F3A\u5316",
-        summary + r.pending.map(
+        summary + Evo.target({ ...s, weapon: r.weapon, cards: r.cards }) + r.pending.map(
           (id, j) => btn(
             "draft-" + i + "-" + j,
-            R.cards[id][r.weapon] + "<small>" + R.cards[id][3] + "</small>",
+            R.cards[id][r.weapon] + "<small>" + R.cards[id][3] + "</small>" + Evo.hint({ ...s, weapon: r.weapon, cards: r.cards }, id),
             "row card"
           )
         ).join(""),

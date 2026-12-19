@@ -336,3 +336,14 @@ test('进化目标按武器独立保存，只推荐缺少的卡，达成后可�
   a.equal(E.target(s), '')
   a.ok(R.validate(s))
 })
+test('已觉醒兵器重玩早期章节保留属性，每日试用按实际参战流派收录', () => {
+  const s = R.fresh()
+  s.cleared = 60
+  s.weapon = 2
+  const b = T.replay(s, 0)
+  a.ok(b.p.advanced)
+  const daily = require('../src/daily').enter(s)
+  daily.state = 'lost'
+  T.settle(s, daily)
+  a.ok(s.found.includes('2' + Object.keys(daily.evo).find((k) => daily.evo[k])))
+})

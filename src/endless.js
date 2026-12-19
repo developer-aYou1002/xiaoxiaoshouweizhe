@@ -3,6 +3,7 @@ function enter(s, rng) {
   if (s.pending) return null
   const b = require('./battle').battle({ ...s, cleared: R.chapter(s) * 20, cards: { ...s.cards } }, rng, {
     endless: true,
+    progress: s.cleared,
   })
   b.mode = 'endless'
   b.wave = 1

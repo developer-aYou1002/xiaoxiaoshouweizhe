@@ -48,8 +48,7 @@ const btn = (action, body, cls = '', disabled = false) =>
   `<button data-do="${action}" class="${cls}" ${disabled ? 'disabled' : ''}>${body}</button>`
 const sound = () => btn('sound', s.muted ? '音效关' : '音效开', 'small')
 const coins = () => `<strong>◆ ${s.gold}</strong>`
-const stats = () => {
-  const p = B.stats(s)
+const stats = (p = B.stats(s)) => {
   return `<div class="stats">攻击 ${p.dmg} × ${p.count}　每秒 ${(1 / p.interval).toFixed(1)} 轮　暴击 ${Math.round(Math.min(1, p.crit) * 100)}%<br>防线 ${p.hp}　暴伤 ${Math.round(p.burst * 100)}%${p.advanced ? '　武器已觉醒' : ''}</div>`
 }
 function panel(title, body, footer = btn('camp', '返回营地', 'main')) {
@@ -270,7 +269,12 @@ function pause() {
   b.aim = null
   panel(
     '战斗暂停',
-    `<h2>第 ${b.stage} 关 · ${b.title}</h2>${stats()}<p>松手自动攻击，按住拖动瞄准。</p><p>疾射提高攻速，冰封阻止敌人行动，落雷轰击最多七名敌人。</p><p>${R.heroes[b.h][3]} · ${R.heroes[b.h][4]}。击杀或等待可充能，满能且冷却结束后可释放。</p>${sound()}`,
+    `<h2>${b.mode === 'endless' ? '第 ' + b.wave + ' 波' : '第 ' + b.stage + ' 关'} · ${b.title}</h2>${stats(b.p)}<small>${R.weapons[b.w][0]} · ${
+      Evo.paths
+        .filter(([id]) => b.evo[id])
+        .map((path) => path[3][b.w])
+        .join('、') || '尚未进化'
+    }</small><p>松手自动攻击，按住拖动瞄准。</p><p>疾射提高攻速，冰封阻止敌人行动，落雷轰击最多七名敌人。</p><p>${R.heroes[b.h][3]} · ${R.heroes[b.h][4]}。击杀或等待可充能，满能且冷却结束后可释放。</p>${sound()}`,
     (b.mode === 'endless' ? btn('retire', '撤离并结算') : btn('camp', '回营 · 放弃本场收益')) +
       btn('resume', '继续战斗', 'main'),
   )
@@ -310,11 +314,16 @@ function replayPage(i, summary = '') {
     return panel(
       '重玩强化',
       summary +
+        Evo.target({ ...s, weapon: r.weapon, cards: r.cards }) +
         r.pending
           .map((id, j) =>
             btn(
               'draft-' + i + '-' + j,
-              R.cards[id][r.weapon] + '<small>' + R.cards[id][3] + '</small>',
+              R.cards[id][r.weapon] +
+                '<small>' +
+                R.cards[id][3] +
+                '</small>' +
+                Evo.hint({ ...s, weapon: r.weapon, cards: r.cards }, id),
               'row card',
             ),
           )

@@ -73,7 +73,7 @@ function battle(s, rng = Math.random, mod = {}) {
   const ticket = R.begin(s)
   if (!ticket) return null
   const info = stageInfo(ticket.stage),
-    p = stats(s)
+    p = stats(mod.progress === undefined ? s : { ...s, cleared: mod.progress })
   if (mod.endless) {
     info.limit = 46
     info.duration = 17

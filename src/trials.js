@@ -62,6 +62,7 @@ function replay(s, i, rng = Math.random) {
   const b = require('./battle').battle(
     { ...s, cleared: i * 20 + r.cleared, weapon: r.weapon, cards: r.cards },
     rng,
+    { progress: s.cleared },
   )
   b.mode = 'replay'
   b.title = '重玩 · ' + b.title

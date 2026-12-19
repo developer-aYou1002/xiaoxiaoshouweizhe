@@ -17,7 +17,7 @@ function enter(s, now) {
   const b = require('./battle').battle(
     { ...s, cleared: stage - 1, cards: { [path[1]]: 1, [path[2]]: 1 } },
     rng,
-    { speed: type === 0 ? 1.2 : 1, hp: type === 1 ? 1.25 : 1 },
+    { progress: s.cleared, speed: type === 0 ? 1.2 : 1, hp: type === 1 ? 1.25 : 1 },
   )
   b.mode = 'daily'
   b.day = day
