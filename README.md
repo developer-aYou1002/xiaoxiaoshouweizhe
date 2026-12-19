@@ -1,10 +1,18 @@
 # 小小守卫者
 
-[下载离线战役](https://raw.githubusercontent.com/developer-aYou1002/xiaoxiaoshouweizhe/main/index.html) · [交付清单](TODO.md) · [原第 8 关样例](试玩.html)
+[手机在线试玩](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/) · [下载离线战役](https://raw.githubusercontent.com/developer-aYou1002/xiaoxiaoshouweizhe/main/index.html) · [交付清单](TODO.md) · [原第 8 关样例](试玩.html)
 
 用浏览器打开下载到本地的 `index.html` 即可游玩，图像、逻辑与样式都已内嵌。若手机的文件预览器不执行 JavaScript，请使用支持网页的浏览器打开网页版本。未发布到应用商店。
 
 ![青风营地、赤霞峡谷、寒星雪原、翡翠幽林和永夜王庭的实机截图](五章实机.png)
+
+## 手机测试
+
+![手机扫码试玩](GitHub-Pages.png)
+
+推送到 `main` 后，[Pages 工作流](https://github.com/developer-aYou1002/xiaoxiaoshouweizhe/actions/workflows/pages.yml) 会从源码构建、执行常规测试和百关验证，全部通过后仅发布新版游戏页面。部署完成后，刷新固定网址即可。无需保持开发电脑开机。
+
+请用同一浏览器打开固定地址。旧的第三方预览链接、离线文件与本站不共享本地存档。
 
 ## 营地与地图
 
