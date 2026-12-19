@@ -468,10 +468,36 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       rect(-30, -30, 60, 60, 30, '#160921', '#ffa6ff', 3)
       c.restore()
     }
+    for (const p of b.pools) {
+      const r = p.radius
+      rect(
+        p.x - r,
+        p.y - r,
+        r * 2,
+        r * 2,
+        r,
+        p.ice ? '#48daff66' : '#ff581952',
+        p.ice ? '#c8ffff' : '#ffbb43',
+        2,
+      )
+      for (let i = -2; i <= 2; i++) {
+        const x = p.x + i * 15,
+          y = p.y + 8 * Math.sin(time * 8 + i)
+        poly(
+          [
+            [x - 5, y + 8],
+            [x + 3, y - (p.ice ? 28 : 14)],
+            [x + 6, y + 7],
+          ],
+          p.ice ? '#dcffff' : '#ffda5c',
+        )
+      }
+    }
     for (const e of [...b.foes].sort((a, z) => a.y - z.y)) enemy(e, b)
     for (const p of b.shots) {
       c.save()
       c.translate(p.x, p.y)
+      if (p.shadow || p.orbit) rect(-9, -9, 18, 18, 9, p.shadow ? '#7023abbb' : '#ffe052ac', '#fffaca')
       if (p.fragment) c.scale(0.65, 0.65)
       weapon(b.w, 0, 0, Math.atan2(p.dx, -p.dy), p.age * 15)
       c.restore()

@@ -1,4 +1,5 @@
 const { create, strike } = require('./report')
+const Evo = require('./evolution')
 const waves = require('./waves')
 const R = require('./campaign')
 const { sin, cos, min, max, PI, hypot } = Math
@@ -89,6 +90,9 @@ function battle(s, rng = Math.random) {
     charge: 0,
     pulse: 0,
     scale: enemyScale(info, s.round),
+    evo: Evo.active(s.cards),
+    pools: [],
+    nextShadow: 0,
     report: create(),
     siegeHits: 0,
     siegeDamage: 185 + info.chapter * 44 + (info.local % 5 === 0 ? 45 : 0),
@@ -301,6 +305,12 @@ function volley(b) {
       fire(b, x, 447, a + offset, b.p.dmg * (x === origins[0] ? 1 : 0.7))
     }
   }
+  if (b.evo.orbit && b.volley % 6 === 0) {
+    for (let i = 0; i < 6; i++) {
+      const shot = fire(b, 180, 430, (i * PI) / 3, b.p.dmg * 0.8, true)
+      if (shot) shot.orbit = true
+    }
+  }
   if (b.c.nova && b.volley % 5 === 0) {
     for (let i = 0; i < 16; i++) fire(b, 180, 437, (i - 7.5) * 0.195, b.p.dmg)
   }
@@ -326,6 +336,14 @@ function impact(b, p, e) {
     e.y = max(15, e.y - (e.big ? 1 : 6))
     if (c.vortex) e.stun = 0.75
   }
+  if (b.evo.fire) Evo.field(b, e, false)
+  if (b.evo.ice) Evo.field(b, e, true)
+  if (b.evo.storm && p.fragment) lightning(b, e, dmg * 0.4, 2)
+  if (b.evo.shadow && crit && !p.fragment && b.nextShadow <= b.time) {
+    b.nextShadow = b.time + 0.6
+    const shot = fire(b, p.x, p.y, p.a, b.p.dmg, true)
+    if (shot) shot.shadow = true
+  }
   if (c.blast) splash(b, e, 43 + 7 * c.blast, dmg * 0.36)
   if (c.shock || (h === 2 && b.rng() < 0.3) || (w === 2 && c.vortex))
     lightning(b, e, dmg * 0.5, 1 + (c.shock || 1))
@@ -337,6 +355,21 @@ function impact(b, p, e) {
 }
 function travel(b, p, dt) {
   p.age += dt
+  if (p.orbit && p.age < 0.65) {
+    const a = p.a + p.age * 7
+    p.x = 180 + 40 * cos(a)
+    p.y = 422 + 33 * sin(a)
+    return
+  }
+  if ((p.orbit || p.shadow) && !p.back) {
+    const q = b.target
+    if (q) {
+      p.a = Math.atan2(q.x - p.x, p.y - q.y)
+      p.dx = sin(p.a) * 480
+      p.dy = -cos(p.a) * 480
+      p.orbit = false
+    } else if (p.orbit) return
+  }
   p.x += p.dx * dt
   p.y += p.dy * dt
   const side = p.x <= 0 || p.x >= 360
@@ -388,6 +421,7 @@ function step(b, dt) {
   if (b.state !== 'play') return
   b.time += dt
   deployWave(b)
+  Evo.ground(b, dt, hurt)
   skills(b, dt)
   for (const e of b.foes) advance(b, e, dt)
   b.foes = b.foes.filter((e) => e.dead < 0.44)

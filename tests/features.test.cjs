@@ -22,3 +22,24 @@ test('实战战报只计算有效伤害，存档与丢失防线生命相符', ()
   a.ok(R.validate(s))
   a.match(require('../src/report').show(s.report), /落雷/)
 })
+test('三武器五条进化路径，组合提示、实战场地、追踪与环绕', () => {
+  const E = require('../src/evolution')
+  for (let w = 0; w < 3; w++) {
+    const s = R.fresh()
+    s.round = 2
+    s.weapon = w
+    for (const [id, x, y, names] of E.paths) {
+      s.cards[x] = 1
+      a.ok(E.hint(s, y).includes(names[w]))
+      s.cards[y] = 1
+      a.ok(E.active(s.cards)[id])
+    }
+    const b = B.battle(s, () => 0)
+    b.volley = 5
+    advance(b, 0.25)
+    a.ok(b.shots.some((p) => p.orbit))
+    advance(b, 0.72)
+    a.ok(b.nextShadow > 0 && b.nextFire > 0 && b.nextIce > 0)
+    a.ok(b.fx.some((f) => f.type === 'arc') || b.report.damage.effect > 0)
+  }
+})

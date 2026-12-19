@@ -1,3 +1,4 @@
+const Evo = require('./evolution')
 const report = require('./report').show
 const R = require('./campaign'),
   B = require('./battle')
@@ -180,6 +181,8 @@ function cards() {
       report(s.report) +
       '<p>永久专精</p>' +
       R.master.map((desc, i) => `<div>${desc} × ${s.master[i]}</div>`).join('') +
+      '<p>武器进化 · 每组各选一张即可激活</p>' +
+      Evo.book(s) +
       '<p>本章武器强化</p>' +
       (Object.entries(s.cards)
         .map(
@@ -207,7 +210,7 @@ function reward() {
             'pick-' + i,
             end
               ? R.master[id]
-              : `<em>${['普通', '稀有', '史诗'][a[4]]} · Lv.${(s.cards[id] || 0) + 1}</em>${a[s.weapon]}<small>${a[3]}</small>`,
+              : `<em>${['普通', '稀有', '史诗'][a[4]]} · Lv.${(s.cards[id] || 0) + 1}</em>${a[s.weapon]}<small>${a[3]}</small>${Evo.hint(s, id)}`,
             'row card grade' + (end ? 2 : a[4]),
           )
         })

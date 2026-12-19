@@ -445,3 +445,4 @@ aside:not(:empty) {
 .report summary { cursor:pointer; color:#ffe59c; }
 .meter { display:grid;grid-template-columns: 25% 1fr 38%;gap:1cqw;align-items:center;text-align:right }
 .meter progress {width:100%;accent-color:#49dcbf}
+.recipe { color:#ffe392; }
