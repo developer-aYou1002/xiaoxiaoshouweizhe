@@ -203,3 +203,18 @@ test('图鉴持久记录实际出现的怪物与已激活进化，不解锁未�
   a.ok(!s.found.includes('boss0'))
   a.ok(R.validate(s))
 })
+const T = require('../src/trials')
+test('难度切换改变敌人生命，通关奖励按开战时难度锁定', () => {
+  const s = R.fresh()
+  const base = B.battle(s)
+  a.ok(!T.chooseTier(s, 3))
+  for (let i of [1, 2]) {
+    T.chooseTier(s, i)
+    const b = B.battle(s)
+    a.ok(b.foes[0].hp > base.foes[0].hp)
+    T.chooseTier(s, 0)
+    b.state = 'won'
+    a.equal(R.settle(s, b), Math.round((80 + b.stage) * T.tiers[i][2]))
+    R.choose(s, s.pending.options[0])
+  }
+})

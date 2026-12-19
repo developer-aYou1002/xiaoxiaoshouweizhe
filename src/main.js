@@ -1,3 +1,4 @@
+const Trials = require('./trials')
 const W = require('./workshop')
 const Evo = require('./evolution')
 const report = require('./report').show
@@ -77,7 +78,7 @@ function camp() {
     return panel(
       '王庭已破',
       `<h2>第 ${s.round} 周目通关</h2><p>五章百关已全部守住。开启下一周目，敌人生命提高，保留金币、全部解锁和永久强化。</p>${stats()}`,
-      btn('next', '开启下一周目', 'main'),
+      btn('trials', '挑战大厅') + btn('next', '开启下一周目', 'main'),
     )
   const info = B.stageInfo(s.cleared + 1)
   ui.className = 'home'
@@ -105,6 +106,7 @@ function camp() {
   <h1>小小守卫者</h1>
   ${btn('work', '<b>⚒</b>工坊', 'shortcut')}
   ${btn('guide-0', '<b>✧</b>图鉴', 'shortcut guide')}
+  ${btn('trials', '<b>⚑</b>' + Trials.tier(s)[0], 'shortcut trials')}
   <div class="dock">
   ${btn('map', `<span>第 ${info.chapter + 1} 章 · ${info.title}</span><small>已过 ${info.local - 1}/20</small><b>地图 ›</b>`, 'map')}
   ${btn('start', `${s.locked ? '继续' : '挑战'}第 ${info.n} 关${info.boss ? ' · ' + info.boss : '　▶'}`, 'main')}
@@ -185,6 +187,9 @@ function upgrades() {
         .join(''),
   )
   ui.querySelector('.list').scrollTop = top
+}
+function trials() {
+  panel('挑战大厅', Trials.page(s, btn))
 }
 function workshop(tab = 'gear', scroll = 0) {
   panel('守卫工坊', stats() + W.page(s, tab, btn))
@@ -314,6 +319,11 @@ ui.onclick = (e) => {
       return map()
     case 'upgrade':
       return upgrades()
+    case 'tier':
+      if (Trials.chooseTier(s, i)) save()
+      return trials()
+    case 'trials':
+      return trials()
     case 'guide':
       return panel('远征图鉴', require('./guide').page(s, i, btn, img, heroes, arms, view.enemyIcon))
     case 'work':
