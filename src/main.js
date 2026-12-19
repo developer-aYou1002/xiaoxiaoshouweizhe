@@ -213,6 +213,7 @@ function cards() {
       '<p>永久专精</p>' +
       R.master.map((desc, i) => `<div>${desc} × ${s.master[i]}</div>`).join('') +
       '<p>武器进化 · 每组各选一张即可激活</p>' +
+      Evo.target(s) +
       Evo.book(s) +
       '<p>本章武器强化</p>' +
       (Object.entries(s.cards)
@@ -234,6 +235,7 @@ function reward() {
     '第 ' + s.cleared + ' 关胜利',
     report(s.report) +
       `<p>获得 ◆ ${p.coins}${unlock.length ? '　解锁 ' + unlock.join('、') : ''}</p><h2>${end ? '永久专精' : R.weapons[s.weapon][0] + '强化'} · 三选一</h2>` +
+      (end ? '' : Evo.target(s)) +
       p.options
         .map((id, i) => {
           const a = R.cards[id]
@@ -431,6 +433,13 @@ ui.onclick = (e) => {
     case 'forge':
       if (W.buy(s, key)) save()
       return workshop(W.items[key][0], ui.querySelector('.list').scrollTop)
+    case 'track': {
+      const top = ui.querySelector('.list').scrollTop
+      if (Evo.track(s, i)) save()
+      cards()
+      ui.querySelector('.list').scrollTop = top
+      return
+    }
     case 'cards':
       return cards()
     case 'hero':

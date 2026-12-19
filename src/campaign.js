@@ -183,6 +183,7 @@ function validate(s) {
   if (!require('./trials').valid(s)) return false
   if (s.tier !== undefined && ![0, 1, 2].includes(s.tier)) return false
   if (!require('./rewards').valid(s)) return false
+  if (!require('./evolution').valid(s)) return false
   if (!require('./workshop').valid(s)) return false
   if (s.found !== undefined && (!Array.isArray(s.found) || s.found.some((x) => typeof x !== 'string')))
     return false

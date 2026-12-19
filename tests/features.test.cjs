@@ -318,3 +318,21 @@ test('八项成就按实际进度领取，一次领取跨周目保留', () => {
     Rewards.badges.reduce((t, v) => t + v[3], 0),
   )
 })
+test('进化目标按武器独立保存，只推荐缺少的卡，达成后可取消', () => {
+  const E = require('../src/evolution'),
+    s = R.fresh()
+  E.track(s, 0)
+  a.match(E.hint(s, 'burn'), /目标推荐/)
+  s.weapon = 1
+  E.track(s, 2)
+  a.doesNotMatch(E.hint(s, 'burn'), /目标推荐/)
+  s.weapon = 0
+  s.cards = { burn: 1 }
+  a.equal(E.hint(s, 'burn'), '')
+  a.match(E.target(s), /爆破刀/)
+  s.cards.blast = 1
+  a.match(E.target(s), /已进化/)
+  E.track(s, 0)
+  a.equal(E.target(s), '')
+  a.ok(R.validate(s))
+})

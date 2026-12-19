@@ -556,15 +556,32 @@ aside:not(:empty) {
       function active(cards2) {
         return Object.fromEntries(paths.map(([id, x, y]) => [id, !!(cards2[x] && cards2[y])]));
       }
+      function track(s2, i) {
+        if (!Number.isInteger(i) || !paths[i]) return false;
+        s2.goals ??= {};
+        if (s2.goals[s2.weapon] === i) delete s2.goals[s2.weapon];
+        else s2.goals[s2.weapon] = i;
+        return true;
+      }
+      function valid(s2) {
+        return s2.goals === void 0 || !!s2.goals && typeof s2.goals === "object" && !Array.isArray(s2.goals) && Object.entries(s2.goals).every(([w, i]) => /^[012]$/.test(w) && Number.isInteger(i) && !!paths[i]);
+      }
+      function target(s2) {
+        const path = paths[s2.goals?.[s2.weapon]];
+        if (!path) return "";
+        const [, x, y, names] = path;
+        const missing = [x, y].filter((k) => !s2.cards[k]).map((k) => R2.cards[k][s2.weapon]);
+        return '<small class="recipe">\u76EE\u6807 \xB7 ' + names[s2.weapon] + "\u3000" + (missing.length ? "\u8FD8\u5DEE " + missing.join("\u3001") : "\u5DF2\u8FDB\u5316") + "</small>";
+      }
       function book(s2) {
         return paths.map(
-          ([, x, y, names, desc]) => '<div class="row ' + (s2.cards[x] && s2.cards[y] ? "grade2" : "") + '"><em>' + (s2.cards[x] && s2.cards[y] ? "\u5DF2\u8FDB\u5316" : "\u5F85\u7EC4\u5408") + "</em>" + names[s2.weapon] + "<small>" + [x, y].map((k) => (s2.cards[k] ? "\u2713 " : "\u25CB ") + R2.cards[k][s2.weapon]).join(" \uFF0B ") + "<br>" + desc + "</small></div>"
+          ([, x, y, names, desc], i) => '<button data-do="track-' + i + '" class="row ' + (s2.goals?.[s2.weapon] === i ? "grade2" : s2.cards[x] && s2.cards[y] ? "grade1" : "") + '"><em>' + (s2.goals?.[s2.weapon] === i ? "\u2605 \u5DF2\u8FFD\u8E2A" : s2.cards[x] && s2.cards[y] ? "\u5DF2\u8FDB\u5316" : "\u8FFD\u8E2A") + "</em>" + names[s2.weapon] + "<small>" + [x, y].map((k) => (s2.cards[k] ? "\u2713 " : "\u25CB ") + R2.cards[k][s2.weapon]).join(" \uFF0B ") + "<br>" + desc + "</small></button>"
         ).join("");
       }
       function hint(s2, key) {
-        return paths.filter(([, x, y]) => [x, y].includes(key) && !s2.cards[key]).map(([, x, y, names]) => {
+        return paths.filter(([, x, y]) => [x, y].includes(key) && !s2.cards[key]).map(([id, x, y, names]) => {
           const other = key === x ? y : x;
-          return '<small class="recipe">' + (s2.cards[other] ? "\u2726 \u672C\u6B21\u8FDB\u5316" : "\u914D\u5408" + R2.cards[other][s2.weapon] + " \u2192 ") + names[s2.weapon] + "</small>";
+          return '<small class="recipe">' + (paths[s2.goals?.[s2.weapon]]?.[0] === id ? "\u2605 \u76EE\u6807\u63A8\u8350 \xB7 " : "") + (s2.cards[other] ? "\u2726 \u672C\u6B21\u8FDB\u5316" : "\u914D\u5408" + R2.cards[other][s2.weapon] + " \u2192 ") + names[s2.weapon] + "</small>";
         }).join("");
       }
       function ground(b2, dt, hurt) {
@@ -587,7 +604,7 @@ aside:not(:empty) {
         b2[key] = b2.time + (ice ? 1.2 : 0.55);
         b2.pools.push({ x: e.x, y: e.y, ice, left: ice ? 0.36 : 1.8, radius: ice ? 60 : 47, tick: 0 });
       }
-      module.exports = { active, book, hint, ground, field, paths };
+      module.exports = { track, target, valid, active, book, hint, ground, field, paths };
     }
   });
 
@@ -1703,6 +1720,7 @@ aside:not(:empty) {
         if (!require_trials().valid(s2)) return false;
         if (s2.tier !== void 0 && ![0, 1, 2].includes(s2.tier)) return false;
         if (!require_rewards().valid(s2)) return false;
+        if (!require_evolution().valid(s2)) return false;
         if (!require_workshop().valid(s2)) return false;
         if (s2.found !== void 0 && (!Array.isArray(s2.found) || s2.found.some((x) => typeof x !== "string")))
           return false;
@@ -2680,7 +2698,7 @@ aside:not(:empty) {
   function cards() {
     panel(
       "\u5F3A\u5316\u4E00\u89C8",
-      stats() + report(s.report) + "<p>\u6C38\u4E45\u4E13\u7CBE</p>" + R.master.map((desc, i) => `<div>${desc} \xD7 ${s.master[i]}</div>`).join("") + "<p>\u6B66\u5668\u8FDB\u5316 \xB7 \u6BCF\u7EC4\u5404\u9009\u4E00\u5F20\u5373\u53EF\u6FC0\u6D3B</p>" + Evo.book(s) + "<p>\u672C\u7AE0\u6B66\u5668\u5F3A\u5316</p>" + (Object.entries(s.cards).map(
+      stats() + report(s.report) + "<p>\u6C38\u4E45\u4E13\u7CBE</p>" + R.master.map((desc, i) => `<div>${desc} \xD7 ${s.master[i]}</div>`).join("") + "<p>\u6B66\u5668\u8FDB\u5316 \xB7 \u6BCF\u7EC4\u5404\u9009\u4E00\u5F20\u5373\u53EF\u6FC0\u6D3B</p>" + Evo.target(s) + Evo.book(s) + "<p>\u672C\u7AE0\u6B66\u5668\u5F3A\u5316</p>" + (Object.entries(s.cards).map(
         ([id, n]) => `<div class="row">${R.cards[id][s.weapon]} \xD7 ${n}<small>${R.cards[id][3]}</small></div>`
       ).join("") || "\u901A\u8FC7\u4E0B\u4E00\u5173\u5373\u53EF\u9009\u62E9\u5F3A\u5316")
     );
@@ -2690,7 +2708,7 @@ aside:not(:empty) {
     const unlock = s.round === 1 ? [...R.heroes, ...R.weapons, ["\u6B66\u5668\u89C9\u9192", 60]].filter((a) => a[1] === s.cleared).map((a) => a[0]) : [];
     panel(
       "\u7B2C " + s.cleared + " \u5173\u80DC\u5229",
-      report(s.report) + `<p>\u83B7\u5F97 \u25C6 ${p.coins}${unlock.length ? "\u3000\u89E3\u9501 " + unlock.join("\u3001") : ""}</p><h2>${end ? "\u6C38\u4E45\u4E13\u7CBE" : R.weapons[s.weapon][0] + "\u5F3A\u5316"} \xB7 \u4E09\u9009\u4E00</h2>` + p.options.map((id, i) => {
+      report(s.report) + `<p>\u83B7\u5F97 \u25C6 ${p.coins}${unlock.length ? "\u3000\u89E3\u9501 " + unlock.join("\u3001") : ""}</p><h2>${end ? "\u6C38\u4E45\u4E13\u7CBE" : R.weapons[s.weapon][0] + "\u5F3A\u5316"} \xB7 \u4E09\u9009\u4E00</h2>` + (end ? "" : Evo.target(s)) + p.options.map((id, i) => {
         const a = R.cards[id];
         return btn(
           "pick-" + i,
@@ -2853,6 +2871,13 @@ aside:not(:empty) {
       case "forge":
         if (W.buy(s, key)) save();
         return workshop(W.items[key][0], ui.querySelector(".list").scrollTop);
+      case "track": {
+        const top = ui.querySelector(".list").scrollTop;
+        if (Evo.track(s, i)) save();
+        cards();
+        ui.querySelector(".list").scrollTop = top;
+        return;
+      }
       case "cards":
         return cards();
       case "hero":

@@ -9,31 +9,63 @@ const paths = [
 function active(cards) {
   return Object.fromEntries(paths.map(([id, x, y]) => [id, !!(cards[x] && cards[y])]))
 }
+function track(s, i) {
+  if (!Number.isInteger(i) || !paths[i]) return false
+  s.goals ??= {}
+  if (s.goals[s.weapon] === i) delete s.goals[s.weapon]
+  else s.goals[s.weapon] = i
+  return true
+}
+function valid(s) {
+  return (
+    s.goals === undefined ||
+    (!!s.goals &&
+      typeof s.goals === 'object' &&
+      !Array.isArray(s.goals) &&
+      Object.entries(s.goals).every(([w, i]) => /^[012]$/.test(w) && Number.isInteger(i) && !!paths[i]))
+  )
+}
+function target(s) {
+  const path = paths[s.goals?.[s.weapon]]
+  if (!path) return ''
+  const [, x, y, names] = path
+  const missing = [x, y].filter((k) => !s.cards[k]).map((k) => R.cards[k][s.weapon])
+  return (
+    '<small class="recipe">目标 · ' +
+    names[s.weapon] +
+    '　' +
+    (missing.length ? '还差 ' + missing.join('、') : '已进化') +
+    '</small>'
+  )
+}
 function book(s) {
   return paths
     .map(
-      ([, x, y, names, desc]) =>
-        '<div class="row ' +
-        (s.cards[x] && s.cards[y] ? 'grade2' : '') +
+      ([, x, y, names, desc], i) =>
+        '<button data-do="track-' +
+        i +
+        '" class="row ' +
+        (s.goals?.[s.weapon] === i ? 'grade2' : s.cards[x] && s.cards[y] ? 'grade1' : '') +
         '"><em>' +
-        (s.cards[x] && s.cards[y] ? '已进化' : '待组合') +
+        (s.goals?.[s.weapon] === i ? '★ 已追踪' : s.cards[x] && s.cards[y] ? '已进化' : '追踪') +
         '</em>' +
         names[s.weapon] +
         '<small>' +
         [x, y].map((k) => (s.cards[k] ? '✓ ' : '○ ') + R.cards[k][s.weapon]).join(' ＋ ') +
         '<br>' +
         desc +
-        '</small></div>',
+        '</small></button>',
     )
     .join('')
 }
 function hint(s, key) {
   return paths
     .filter(([, x, y]) => [x, y].includes(key) && !s.cards[key])
-    .map(([, x, y, names]) => {
+    .map(([id, x, y, names]) => {
       const other = key === x ? y : x
       return (
         '<small class="recipe">' +
+        (paths[s.goals?.[s.weapon]]?.[0] === id ? '★ 目标推荐 · ' : '') +
         (s.cards[other] ? '✦ 本次进化' : '配合' + R.cards[other][s.weapon] + ' → ') +
         names[s.weapon] +
         '</small>'
@@ -61,4 +93,4 @@ function field(b, e, ice) {
   b[key] = b.time + (ice ? 1.2 : 0.55)
   b.pools.push({ x: e.x, y: e.y, ice, left: ice ? 0.36 : 1.8, radius: ice ? 60 : 47, tick: 0 })
 }
-module.exports = { active, book, hint, ground, field, paths }
+module.exports = { track, target, valid, active, book, hint, ground, field, paths }
