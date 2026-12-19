@@ -1,5 +1,5 @@
 const R = require('./campaign')
-module.exports = (c, [bg, sprites, maps, extra]) => {
+module.exports = (c, [bg, sprites, maps, extra, atlas]) => {
   const pi = Math.PI,
     gold = '#ffdc59',
     white = '#fff'
@@ -519,5 +519,11 @@ module.exports = (c, [bg, sprites, maps, extra]) => {
     for (let i = 0; i < 4; i++) badge(i, b, names)
     if (b.stage === 1 && time < 4) words('自动攻击 · 按住拖动瞄准', 180, 350, 14)
   }
-  return { icon, terrain, draw }
+  function lobby(h) {
+    const w = atlas.width / 2
+    const world = h === undefined
+    c.drawImage(atlas, world ? w + 2 : 0, 0, w - 3, atlas.height, 0, 0, 360, 640)
+    if (!world) hero(h, 1, 180, 332, 188, 0)
+  }
+  return { icon, terrain, draw, lobby }
 }

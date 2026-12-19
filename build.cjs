@@ -2,7 +2,7 @@ const fs = require('node:fs'),
   sharp = require('sharp'),
   esbuild = require('esbuild')
 async function build() {
-  const files = ['战场', '角色', '章节', '守卫']
+  const files = ['战场', '角色', '章节', '守卫', '营地地图']
   const images = await Promise.all(
     files.map(async (name) => {
       const data = await sharp(name + '.png')

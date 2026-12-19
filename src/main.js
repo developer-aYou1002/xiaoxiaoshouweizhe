@@ -61,28 +61,56 @@ function camp() {
       btn('next', '开启下一周目', 'main'),
     )
   const info = B.stageInfo(s.cleared + 1)
+  view.lobby(s.hero)
   ui.className = 'home'
-  ui.innerHTML = `<nav>${coins()}${sound()}</nav>
- <div class="banner"><small>✦　 第 ${s.round} 周目　 ✦</small><h1>小小守卫者</h1></div>
- <div class="base">
- ${btn('map', `第 ${info.chapter + 1} 章　${info.title}　${info.local} / 20　›`, 'map')}
- <div class="pair">${btn('hero', img(heroes[s.hero]) + R.heroes[s.hero][0] + ' ›')}${btn('weapon', img(arms[s.weapon]) + R.weapons[s.weapon][0] + (s.locked ? ' · 已定' : ' ›'))}</div>
- ${stats()}
- <div class="pair">${btn('upgrade', '永久强化')}${btn('cards', '本章强化 · ' + Object.values(s.cards).reduce((a, v) => a + v, 0))}</div>
- ${btn('start', `挑战第 ${info.n} 关${info.boss ? ' · ' + info.boss : '　▶'}`, 'main')}
- <small>${s.locked ? '本章武器已锁定 · 失败保留强化' : '出战后本章锁定武器 · 可随时回营换人'}</small>
- </div>`
-}
-function map() {
-  panel(
-    '远征路线',
-    R.chapters
-      .map(
-        (name, i) =>
-          `<div class="row"><b>${name}　${20 * i + 1}–${20 * i + 20} 关</b><em>${s.cleared >= 20 * i + 20 ? '已通关' : R.chapter(s) === i ? '当前章节' : '未解锁'}</em><small>${R.bosses[i]} · ${['冲锋', '震地', '寒甲', '再生', '狂暴'][i]}　${['解锁战斧', '解锁宝剑', '武器觉醒', '解锁王庭', '开启新周目'][i]}</small></div>`,
-      )
-      .join('') + '<p>每章 20 关。章末选永久专精，进入新章重选武器，重新积累章内强化。</p>',
+  const count = Object.values(s.cards).reduce((a, v) => a + v, 0)
+  const ready = Object.keys(R.upgrades).some(
+    (id) => R.level(s, id) < R.upgrades[id][2] && R.price(s, id) <= s.gold,
   )
+  const tools = [
+    ['hero', img(heroes[s.hero]), R.heroes[s.hero][0]],
+    ['weapon', img(arms[s.weapon]), R.weapons[s.weapon][0] + (s.locked ? ' · 已定' : '')],
+    ['upgrade', '<i class="boost">⇈</i>', '永久强化' + (ready ? '<sup>!</sup>' : '')],
+    ['cards', '<i class="deck">✦</i>', '本章强化' + (count ? '<sup>' + count + '</sup>' : '')],
+  ]
+  ui.innerHTML = `<nav>${coins()}<span>第 ${s.round} 周目</span>${sound()}</nav>
+  <h1>小小守卫者</h1>
+  <div class="dock">
+  ${btn('map', `<span>第 ${info.chapter + 1} 章 · ${info.title}</span><small>已过 ${info.local - 1}/20</small><b>地图 ›</b>`, 'map')}
+  ${btn('start', `${s.locked ? '继续' : '挑战'}第 ${info.n} 关${info.boss ? ' · ' + info.boss : '　▶'}`, 'main')}
+  <small>${s.locked ? '失败保留本章强化 · 回营可换人' : '首次出战后，本章武器锁定'}</small>
+  <div class="tools">${tools.map(([key, icon, label]) => btn(key, icon + '<span>' + label + '</span>')).join('')}</div>
+  </div>`
+}
+function map(index = R.chapter(s)) {
+  const current = R.chapter(s)
+  const start = index * 20,
+    end = start + 20
+  const done = Math.min(20, Math.max(0, s.cleared - start))
+  const available = index === current
+  const unlocks = [...R.heroes, ...R.weapons, ['全武器觉醒', 60]]
+    .filter(([, n]) => s.round === 1 && n > Math.max(start, s.cleared) && n <= end)
+    .sort((a, b) => a[1] - b[1])
+  const next = unlocks[0]
+  const reward = next ? `第 ${next[1]} 关解锁${next[0]}` : '章末可选永久专精'
+  view.lobby()
+  ui.className = 'world'
+  ui.innerHTML = `<section>
+   <header>${btn('camp', '‹ 营地', 'small')}<span>远征地图</span><small>已过 ${s.cleared} 关</small></header>
+   ${R.chapters
+     .map((name, i) => {
+       const state = i === current ? '当前' : i < current ? '已通过' : '未解锁'
+       return btn(
+         'region-' + i,
+         `<b>${i + 1}</b><span>${name}<small>${i * 20 + 1}–${i * 20 + 20} 关 · ${state}</small></span>`,
+         'pin ' + (i === index ? 'chosen ' : '') + (i === current ? 'here' : ''),
+       )
+     })
+     .join('')}
+   <footer><div><b>${R.chapters[index]} · 已过 ${done}/20</b><small>${R.bosses[index]} · ${['冲锋', '震地', '寒甲', '再生', '狂暴'][index]}</small></div>
+   <div class="track"><span style="width:${done * 5}%"></span></div>
+   <div><small>${index > current ? `通过第 ${start} 关开放` : done === 20 ? '本章已通关' : reward}</small>${available ? btn('start', `挑战第 ${s.cleared + 1} 关`, 'main') : btn('region-' + current, '回到当前章节')}</div>
+   </footer></section>`
 }
 function roster(type) {
   const hero = type === 'hero',
@@ -241,6 +269,8 @@ ui.onclick = (e) => {
   switch (cmd) {
     case 'camp':
       return camp()
+    case 'region':
+      return map(i)
     case 'map':
       return map()
     case 'upgrade':

@@ -34,6 +34,16 @@ test('本地网页从初始存档经按钮推进 100 关、换人换武器、跨
       a.ok(
         rect.y >= 0 && rect.y + rect.height <= height + 1 && rect.x >= 0 && rect.x + rect.width <= width + 1,
       )
+      if (name === 'map') {
+        a.equal(await p.locator('.pin').count(), 5)
+        const before = await p.evaluate(() => localStorage.getItem('little-guards-v1'))
+        await p.tap('[data-do=region-4]')
+        a.match(await p.innerText('footer'), /通过第 80 关开放/)
+        a.equal(await p.locator('[data-do=start]').count(), 0)
+        await p.tap('footer button')
+        a.match(await p.innerText('footer'), /第 10 关解锁寒霜法师/)
+        a.equal(await p.evaluate(() => localStorage.getItem('little-guards-v1')), before)
+      }
       await p.tap('[data-do=camp]')
     }
   }
@@ -58,6 +68,21 @@ test('本地网页从初始存档经按钮推进 100 关、换人换武器、跨
       click('upgrade')
       for (const id of ['power', 'speed', 'weapon', 'hero', 'hp', 'crit', 'burst']) get('buy-' + id).click()
       click('camp')
+      if (n % 20 === 1 || n % 20 === 0) {
+        click('map')
+        const region = Math.floor((n - 1) / 20)
+        if (
+          !get('region-' + region).classList.contains('here') ||
+          !get('start').innerText.includes('第 ' + n + ' 关')
+        )
+          throw Error('章节定位错误')
+        if (region) {
+          click('region-' + (region - 1))
+          if (get('start') || !document.querySelector('footer').innerText.includes('本章已通关'))
+            throw Error('章节状态错误')
+          click('region-' + region)
+        }
+      }
       click('start')
       if (n === 1) click('auto')
       for (let i = 0; i < 90 && get('pause'); i++) {
@@ -90,6 +115,8 @@ test('本地网页从初始存档经按钮推进 100 关、换人换武器、跨
   await p.reload()
   await p.waitForSelector('.home')
   a.match(await p.innerText('article'), /第 2 周目/)
+  await p.tap('[data-do=map]')
+  a.match(await p.innerText('footer'), /章末可选永久专精/)
   a.equal(await p.innerText('aside'), '')
   a.deepEqual(errors, [])
 })
