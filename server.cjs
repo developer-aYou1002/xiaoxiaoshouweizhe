@@ -4,13 +4,13 @@ function serve(port = 4173) {
   const html = fs.readFileSync(__dirname + '/index.html')
   return http
     .createServer((req, res) => {
-      if (!['/', '/index.html'].includes(req.url)) {
+      if (!['/', '/index.html', '/ranger.html'].includes(req.url)) {
         res.writeHead(404)
         res.end()
         return
       }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' })
-      res.end(html)
+      res.end(req.url === '/ranger.html' ? fs.readFileSync(__dirname + '/ranger.html') : html)
     })
     .listen(port, '127.0.0.1')
 }

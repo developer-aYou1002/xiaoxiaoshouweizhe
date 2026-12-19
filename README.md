@@ -56,3 +56,11 @@ npm start
 - `npm run verify` 用 Chrome 加速动画时钟，按实际按钮换装、消费战斗收益、选卡、通过百关、进入下一周目并重载。检查三种视口、页面异常和控制台错误。没有跳关或注入金币。
 - `src/campaign.js` 管理内容与进度，`src/battle.js` 按 1/120 秒步长模拟，`src/render.js` 绘制战斗，`src/main.js` 管理交互。编辑源码后重新构建两个 HTML。
 - `npm run render` 可从 Three.js 模型重建角色图集。常规构建直接读取随仓库提供的 PNG。五名新守卫共用 B 版骨骼和投掷动作，首领沿用精英模型，以体型、技能和血条区分。
+
+## 赤焰游侠试装
+
+[手机试装入口](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html) · [本地试装](http://127.0.0.1:4173/ranger.html)
+
+顶部可切换原版、尖帽、灵狐和幼龙。试装页使用与正式版相同的战斗、关卡与强化逻辑。每次刷新从第一关开始，进度仅存于页面内存。造型只改变赤焰游侠，正式版不加载试装图集。
+
+用 `npm run render:ranger` 重新烘焙三套 Three.js 模型。每套图集前两行为 48 帧营地待机，后两行分别为 24 帧攻击与 24 帧战场待机。运行 `npm run build` 生成离线试装页和游戏主页。

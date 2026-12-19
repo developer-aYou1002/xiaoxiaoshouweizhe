@@ -19,6 +19,11 @@ test('离线触控、暂停、选卡重载、强化、失守和原关续打', as
   })
   // 仅推进浏览器动画时钟。物理步、敌人、奖励及按钮使用发行版代码。
   await p.addInitScript(require('./clock.cjs'))
+  // 锁定抽卡序列，让故意瞄空的失守用例不受回旋或弹射强化的影响。
+  await p.addInitScript(() => {
+    let seed = 42
+    Math.random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
+  })
   const tap = (id) => p.tap('[data-do="' + id + '"]')
   const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('little-guards-v1')))
   const tick = (n) => p.evaluate((n) => advance(n), n)

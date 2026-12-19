@@ -11,11 +11,30 @@ async function build() {
       return 'data:image/webp;base64,' + data.toString('base64')
     }),
   )
-  const js = esbuild.buildSync({ entryPoints: ['src/main.js'], bundle: true, write: false, target: 'es2021' })
-    .outputFiles[0].text
-  fs.writeFileSync(
-    'index.html',
-    `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小小守卫者</title><link rel="icon" href="data:,"><style>${fs.readFileSync('src/game.css')}</style><main><canvas width="720" height="1280"></canvas><article>正在集结守卫…</article><aside></aside></main><script>const assets=${JSON.stringify(images)};\n${js}</script></html>\n`,
-  )
+  for (const demo of [false, true]) {
+    const js = esbuild.buildSync({
+      entryPoints: ['src/main.js'],
+      bundle: true,
+      write: false,
+      target: 'es2021',
+      define: { RANGER_DEMO: String(demo) },
+    }).outputFiles[0].text
+    const bar = demo
+      ? '<div id="models" aria-label="赤焰游侠试装">' +
+        ['原版', 'A 尖帽', 'B 灵狐', 'C 幼龙']
+          .map((name, i) => `<button value="${i}">${name}</button>`)
+          .join('') +
+        '</div>'
+      : ''
+    const data = demo
+      ? [1, 2, 3].map(
+          (i) => 'data:image/webp;base64,' + fs.readFileSync(`赤焰游侠/${i}.webp`).toString('base64'),
+        )
+      : []
+    fs.writeFileSync(
+      demo ? 'ranger.html' : 'index.html',
+      `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小小守卫者${demo ? ' · 赤焰游侠试装' : ''}</title><link rel="icon" href="data:,"><style>${fs.readFileSync('src/game.css')}${demo ? fs.readFileSync('赤焰游侠/切换.css') : ''}</style>${bar}<main><canvas width="720" height="1280"></canvas><article>正在集结守卫…</article><aside></aside></main><script>const assets=${JSON.stringify(images)};${demo ? 'const outfits=' + JSON.stringify(data) + ';' : ''}\n${js}</script></html>\n`,
+    )
+  }
 }
 build()

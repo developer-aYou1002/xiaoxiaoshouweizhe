@@ -11,7 +11,8 @@
     "render": "node 渲染.cjs && node 守卫渲染.cjs && npm run render:lobby",
     "start": "node server.cjs",
     "verify": "node --test tests/full.cjs",
-    "render:lobby": "node 守卫渲染.cjs --lobby"
+    "render:lobby": "node 守卫渲染.cjs --lobby",
+    "render:ranger": "node 赤焰游侠/渲染.cjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

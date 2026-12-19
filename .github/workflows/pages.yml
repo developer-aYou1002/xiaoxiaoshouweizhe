@@ -32,6 +32,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/game"
           sed "s|<title>|<meta name=\"revision\" content=\"$GITHUB_SHA\"><title>|" index.html > "$RUNNER_TEMP/game/index.html"
+          cp ranger.html "$RUNNER_TEMP/game/"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/game

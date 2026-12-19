@@ -348,8 +348,8 @@ document.onvisibilitychange = () => {
 }
 async function init() {
   try {
-    storage = localStorage
-    s = R.load(storage)
+    storage = RANGER_DEMO ? null : localStorage
+    s = RANGER_DEMO ? R.fresh() : R.load(storage)
   } catch {
     warn('存储不可用 · 仅本次有效')
     s = R.fresh()
@@ -365,6 +365,15 @@ async function init() {
   view = require('./render')(canvas.getContext('2d'), images)
   R.heroes.forEach((_, i) => heroes.push(view.icon(i)))
   R.weapons.forEach((_, i) => arms.push(view.icon(null, i)))
+  if (RANGER_DEMO) {
+    await require('../赤焰游侠/切换')(outfits, (sheet) => {
+      view.setRanger(sheet)
+      heroes[0] = view.icon(0)
+      if (ui.classList.contains('home')) camp()
+      else if (b) view.draw(b)
+      else if (ui.querySelector('[data-do="hero-0"]')) roster('hero')
+    })
+  }
   camp()
 }
 init()

@@ -1,0 +1,35 @@
+body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+main,
+#models {
+  width: min(100vw, calc((100dvh - 66px) * 0.5625));
+}
+#models {
+  display: flex;
+  gap: 4px;
+  container-type: inline-size;
+  padding: 0 5px;
+}
+#models button {
+  flex: 1;
+  font-size: min(14px, 3.65cqw);
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 4px 0;
+  border-radius: 12px;
+  border: 1px solid #8c9fbc;
+  background: #203253;
+  color: #d7e6ff;
+}
+#models [aria-pressed='true'] {
+  background: linear-gradient(#ffe394, #ffa02b);
+  color: #5e260b;
+  border-color: #fff3c2;
+  text-shadow: none;
+  font-weight: 900;
+}
