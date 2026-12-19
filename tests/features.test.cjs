@@ -218,3 +218,25 @@ test('难度切换改变敌人生命，通关奖励按开战时难度锁定', ()
     R.choose(s, s.pending.options[0])
   }
 })
+test('章节重玩有独立选卡、兵器和奖励，不改主线或重复发永久专精', () => {
+  const s = R.fresh()
+  a.equal(T.replay(s, 0), null)
+  s.cleared = 21
+  s.cards = { burn: 1 }
+  for (let i = 0; i < 20; i++) {
+    const b = T.replay(s, 0)
+    a.equal(b.stage, i + 1)
+    b.state = 'won'
+    a.ok(T.settle(s, b) > 0)
+    a.equal(T.settle(s, b), false)
+    a.ok(R.validate(s))
+    if (i < 19) {
+      a.equal(T.replay(s, 0), null)
+      a.ok(T.pick(s, 0, 0))
+    }
+  }
+  a.deepEqual(s.cards, { burn: 1 })
+  a.equal(s.cleared, 21)
+  a.deepEqual(s.master, [0, 0, 0])
+  a.equal(T.replay(s, 0).stage, 1)
+})

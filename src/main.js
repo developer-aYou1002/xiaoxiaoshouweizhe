@@ -189,7 +189,7 @@ function upgrades() {
   ui.querySelector('.list').scrollTop = top
 }
 function trials() {
-  panel('挑战大厅', Trials.page(s, btn))
+  panel('挑战大厅', Trials.page(s, btn) + Trials.replayMenu(s, btn))
 }
 function workshop(tab = 'gear', scroll = 0) {
   panel('守卫工坊', stats() + W.page(s, tab, btn))
@@ -274,6 +274,7 @@ function frame(now) {
   view.draw(b)
   if (b.kills > kills) tone(470)
   if (b.state === 'play') return (raf = requestAnimationFrame(frame))
+  if (b.mode) return trialResult()
   const n = R.settle(s, b)
   save()
   if (s.pending) {
@@ -289,6 +290,46 @@ function frame(now) {
     )
     b = null
   }
+}
+function replayPage(i, summary = '') {
+  const r = s.replays?.[i]
+  if (r?.pending) {
+    return panel(
+      '重玩强化',
+      summary +
+        r.pending
+          .map((id, j) =>
+            btn(
+              'draft-' + i + '-' + j,
+              R.cards[id][r.weapon] + '<small>' + R.cards[id][3] + '</small>',
+              'row card',
+            ),
+          )
+          .join(''),
+      btn('trials', '稍后选择'),
+    )
+  }
+  panel(
+    '章节重玩',
+    summary,
+    btn('trials', '挑战大厅') + btn('replay-' + i, r ? '原关重试' : '再次挑战', 'main'),
+  )
+}
+function trialResult() {
+  const fight = b,
+    coins = Trials.settle(s, fight)
+  b = null
+  save()
+  const text =
+    '<h2>第 ' +
+    fight.stage +
+    ' 关 · ' +
+    (fight.state === 'won' ? '胜利' : '失守') +
+    '</h2><p>获得 ◆ ' +
+    coins +
+    '</p>' +
+    report(fight.report)
+  return replayPage(fight.chapter, text)
 }
 function resume() {
   paused = false
@@ -319,6 +360,17 @@ ui.onclick = (e) => {
       return map()
     case 'upgrade':
       return upgrades()
+    case 'draft': {
+      const chapter = Number(key)
+      if (Trials.pick(s, chapter, Number(button.dataset.do.split('-')[2]))) save()
+      return trials()
+    }
+    case 'replay':
+      if (s.replays?.[i]?.pending) return replayPage(i)
+      b = Trials.replay(s, i)
+      if (!b) return trials()
+      save()
+      return resume()
     case 'tier':
       if (Trials.chooseTier(s, i)) save()
       return trials()

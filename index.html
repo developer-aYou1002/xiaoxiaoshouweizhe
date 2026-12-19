@@ -472,31 +472,6 @@ aside:not(:empty) {
     }
   };
 
-  // src/trials.js
-  var require_trials = __commonJS({
-    "src/trials.js"(exports, module) {
-      var tiers = [
-        ["\u6807\u51C6", 1, 1],
-        ["\u56F0\u96BE", 1.35, 1.25],
-        ["\u5927\u5E08", 1.8, 1.55]
-      ];
-      function tier(s2) {
-        return tiers[s2.tier ?? 0];
-      }
-      function chooseTier(s2, i) {
-        if (!Number.isInteger(i) || !tiers[i] || s2.pending) return false;
-        s2.tier = i;
-        return true;
-      }
-      function page(s2, btn2) {
-        const nav = tiers.map(([name], i) => btn2("tier-" + i, name, (s2.tier ?? 0) === i ? "selected" : "")).join("");
-        const [, scale, reward2] = tier(s2);
-        return '<h2>\u51FA\u6218\u96BE\u5EA6</h2><div class="strip">' + nav + "</div><p>\u654C\u4EBA\u751F\u547D \xD7" + scale + "\u3000\u80DC\u5229\u91D1\u5E01 \xD7" + reward2 + "</p><small>\u5F53\u524D\u8BBE\u7F6E\u4ECE\u4E0B\u4E00\u573A\u751F\u6548\uFF0C\u5931\u8D25\u4E0D\u989D\u5916\u52A0\u6210\u3002</small>";
-      }
-      module.exports = { tier, tiers, page, chooseTier };
-    }
-  });
-
   // src/evolution.js
   var require_evolution = __commonJS({
     "src/evolution.js"(exports, module) {
@@ -685,6 +660,87 @@ aside:not(:empty) {
         ).join("");
       }
       module.exports = { remember, page };
+    }
+  });
+
+  // src/workshop.js
+  var require_workshop = __commonJS({
+    "src/workshop.js"(exports, module) {
+      var grades = ["\u672A\u6253\u9020", "\u666E\u901A", "\u7CBE\u826F", "\u7A00\u6709", "\u53F2\u8BD7", "\u4F20\u8BF4"];
+      var tabs = { gear: "\u88C5\u5907", talent: "\u5929\u8D4B", wall: "\u57CE\u5899", art: "\u7EDD\u6280" };
+      var items = {
+        turret: ["wall", "\u57CE\u579B\u5F29\u70AE", 4, 160, (n) => "\u6BCF 2 \u79D2\u81EA\u52A8\u653B\u51FB\uFF0C\u9020\u6210 " + n * 80 + "% \u653B\u51FB\u4F24\u5BB3"],
+        thorns: ["wall", "\u5C16\u523A\u56F4\u680F", 4, 100, (n) => "\u53D7\u8FD1\u8EAB\u51B2\u51FB\u65F6\u53CD\u51FB " + n * 55 + "% \u653B\u51FB\u4F24\u5BB3"],
+        ward: ["wall", "\u6668\u5149\u5C4F\u969C", 4, 120, (n) => "\u5F00\u5C40\u83B7\u5F97 " + n * 100 + " \u70B9\u62A4\u76FE"],
+        repair: ["wall", "\u4FEE\u7F2E\u7AD9", 4, 130, (n) => "\u6BCF 5 \u79D2\u6062\u590D " + n * 22 + " \u70B9\u751F\u547D"],
+        fury: ["talent", "\u653B\u51FB \xB7 \u8FDE\u53D1", 3, 100, (n) => "\u5C04\u901F +" + n * 5 + "%"],
+        execute: ["talent", "\u21B3 \u65A9\u6740", 2, 220, (n) => "\u76EE\u6807\u751F\u547D\u4F4E\u4E8E 30% \u65F6\u76F4\u51FB\u589E\u4F24 " + n * 18 + "%", "fury"],
+        fort: ["talent", "\u9632\u5FA1 \xB7 \u94C1\u58C1", 3, 100, (n) => "\u9632\u7EBF\u51CF\u4F24 " + n * 4 + "%"],
+        bunker: ["talent", "\u21B3 \u5E87\u62A4", 2, 220, (n) => "\u8FDC\u7A0B\u653B\u57CE\u989D\u5916\u51CF\u4F24 " + n * 10 + "%", "fort"],
+        spark: ["talent", "\u5143\u7D20 \xB7 \u5171\u9E23", 3, 100, (n) => "\u5143\u7D20\u4E0E\u8054\u52A8\u589E\u4F24 " + n * 8 + "%"],
+        thunder: ["talent", "\u21B3 \u96F7\u9E23", 2, 220, (n) => "\u843D\u96F7\u51B7\u5374\u7F29\u77ED " + n + " \u79D2", "spark"],
+        blade: ["gear", "\u6B66\u5668 \xB7 \u7130\u7EB9\u5203", 5, 120, (n) => "\u6B66\u5668\u4F24\u5BB3 +" + n * 6 + "%"],
+        armor: ["gear", "\u9632\u5177 \xB7 \u5B88\u671B\u6218\u7532", 5, 100, (n) => "\u9632\u7EBF\u751F\u547D +" + n * 90],
+        charm: ["gear", "\u9970\u54C1 \xB7 \u661F\u8292\u5760", 5, 110, (n) => "\u66B4\u51FB\u7387 +" + n * 2 + "%"]
+      };
+      var skills = [
+        "\u989D\u5916\u98DE\u5200 +2",
+        "\u51BB\u7ED3\u65F6\u4F24\u5BB3\u53D8\u4E3A\u4E09\u500D",
+        "\u98CE\u66B4\u9891\u7387\u7FFB\u500D",
+        "\u5206\u8EAB\u7531\u4E24\u540D\u589E\u81F3\u56DB\u540D",
+        "\u6BCF\u6B21\u8109\u51B2\u4FEE\u590D 12 \u70B9\u9632\u7EBF",
+        "\u9ED1\u6D1E\u8109\u51B2\u4F24\u5BB3\u7FFB\u500D"
+      ];
+      skills.forEach((text, i) => {
+        items["art" + i] = [
+          "art",
+          ["\u7130\u6F6E", "\u971C\u88C2", "\u8FDE\u96F7", "\u5343\u5F71", "\u6625\u751F", "\u6E6E\u706D"][i],
+          2,
+          240,
+          (n) => ["\u57FA\u7840\u7EDD\u6280", "\u6301\u7EED\u65F6\u95F4 +1 \u79D2", "\u5EF6\u65F6\u5E76\u5F3A\u5316 \xB7 " + text][n]
+        ];
+      });
+      var level = (s2, k) => s2.forge?.[k] ?? 0;
+      function valid(s2) {
+        if (s2.forge === void 0) return true;
+        return !!s2.forge && typeof s2.forge === "object" && !Array.isArray(s2.forge) && Object.entries(s2.forge).every(
+          ([k, v]) => Object.hasOwn(items, k) && Number.isInteger(v) && v >= 0 && v <= items[k][2]
+        );
+      }
+      function offer(s2, k) {
+        const [tab, name, max, base, desc] = items[k], n = level(s2, k), cost = base * (1 + n) ** 2;
+        const need = items[k][5];
+        const R2 = require_campaign();
+        const hero = tab === "art" ? R2.heroes[Number(k.slice(3))] : null;
+        const status = hero && s2.round === 1 && s2.cleared < hero[1] ? hero[1] + "\u5173\u89E3\u9501" : need && level(s2, need) < 2 ? items[need][1].split(" \xB7 ")[1] + " 2\u7EA7\u89E3\u9501" : n === max ? "\u5DF2\u6EE1\u7EA7" : s2.gold < cost ? "\u91D1\u5E01\u4E0D\u8DB3" : "";
+        const label = (i) => tab === "gear" ? grades[i] : "Lv." + i;
+        const detail = label(n) + " \xB7 " + desc(n) + (n < max ? "<br>\u2191 " + label(n + 1) + " \xB7 " + desc(n + 1) : "");
+        return { name: hero ? hero[0] + " \xB7 " + name : name, n, cost, status, detail, tab };
+      }
+      function buy(s2, k) {
+        if (!Object.hasOwn(items, k) || s2.pending) return false;
+        const { n, cost, status } = offer(s2, k);
+        if (status) return false;
+        s2.gold -= cost;
+        s2.forge ??= {};
+        s2.forge[k] = n + 1;
+        return true;
+      }
+      function page(s2, tab, btn2) {
+        const nav = Object.entries(tabs).map(([id, name]) => btn2("work-" + id, name, id === tab ? "selected" : "")).join("");
+        const list = Object.keys(items).filter((k) => items[k][0] === tab).map((k) => {
+          const { n, name, cost, status, detail } = offer(s2, k);
+          const price = status && status !== "\u91D1\u5E01\u4E0D\u8DB3" ? status : "\u25C6 " + cost;
+          return btn2(
+            "forge-" + k,
+            "<em>" + price + "</em>" + name + "<small>" + detail + "</small>",
+            "row rank" + n,
+            !!status
+          );
+        }).join("");
+        return '<div class="strip">' + nav + "</div><p>\u70B9\u51FB\u6253\u9020\u6216\u5347\u9636 \xB7 \u81EA\u52A8\u88C5\u5907\uFF0C\u8DE8\u7AE0\u8282\u4FDD\u7559</p>" + list;
+      }
+      module.exports = { level, valid, items, tabs, buy, page, offer };
     }
   });
 
@@ -893,6 +949,7 @@ aside:not(:empty) {
           const base = k.replace(/[0-9]+$/, "");
           if (!count(n) || !Object.hasOwn(upgrades2, base) || n > upgrades2[base][2]) return false;
         }
+        if (!require_trials().valid(s2)) return false;
         if (s2.tier !== void 0 && ![0, 1, 2].includes(s2.tier)) return false;
         if (!require_workshop().valid(s2)) return false;
         if (s2.found !== void 0 && (!Array.isArray(s2.found) || s2.found.some((x) => typeof x !== "string")))
@@ -942,6 +999,7 @@ aside:not(:empty) {
         buy,
         begin,
         settle,
+        draw,
         reroll,
         choose,
         nextRound,
@@ -949,87 +1007,6 @@ aside:not(:empty) {
         load,
         save: save2
       };
-    }
-  });
-
-  // src/workshop.js
-  var require_workshop = __commonJS({
-    "src/workshop.js"(exports, module) {
-      var grades = ["\u672A\u6253\u9020", "\u666E\u901A", "\u7CBE\u826F", "\u7A00\u6709", "\u53F2\u8BD7", "\u4F20\u8BF4"];
-      var tabs = { gear: "\u88C5\u5907", talent: "\u5929\u8D4B", wall: "\u57CE\u5899", art: "\u7EDD\u6280" };
-      var items = {
-        turret: ["wall", "\u57CE\u579B\u5F29\u70AE", 4, 160, (n) => "\u6BCF 2 \u79D2\u81EA\u52A8\u653B\u51FB\uFF0C\u9020\u6210 " + n * 80 + "% \u653B\u51FB\u4F24\u5BB3"],
-        thorns: ["wall", "\u5C16\u523A\u56F4\u680F", 4, 100, (n) => "\u53D7\u8FD1\u8EAB\u51B2\u51FB\u65F6\u53CD\u51FB " + n * 55 + "% \u653B\u51FB\u4F24\u5BB3"],
-        ward: ["wall", "\u6668\u5149\u5C4F\u969C", 4, 120, (n) => "\u5F00\u5C40\u83B7\u5F97 " + n * 100 + " \u70B9\u62A4\u76FE"],
-        repair: ["wall", "\u4FEE\u7F2E\u7AD9", 4, 130, (n) => "\u6BCF 5 \u79D2\u6062\u590D " + n * 22 + " \u70B9\u751F\u547D"],
-        fury: ["talent", "\u653B\u51FB \xB7 \u8FDE\u53D1", 3, 100, (n) => "\u5C04\u901F +" + n * 5 + "%"],
-        execute: ["talent", "\u21B3 \u65A9\u6740", 2, 220, (n) => "\u76EE\u6807\u751F\u547D\u4F4E\u4E8E 30% \u65F6\u76F4\u51FB\u589E\u4F24 " + n * 18 + "%", "fury"],
-        fort: ["talent", "\u9632\u5FA1 \xB7 \u94C1\u58C1", 3, 100, (n) => "\u9632\u7EBF\u51CF\u4F24 " + n * 4 + "%"],
-        bunker: ["talent", "\u21B3 \u5E87\u62A4", 2, 220, (n) => "\u8FDC\u7A0B\u653B\u57CE\u989D\u5916\u51CF\u4F24 " + n * 10 + "%", "fort"],
-        spark: ["talent", "\u5143\u7D20 \xB7 \u5171\u9E23", 3, 100, (n) => "\u5143\u7D20\u4E0E\u8054\u52A8\u589E\u4F24 " + n * 8 + "%"],
-        thunder: ["talent", "\u21B3 \u96F7\u9E23", 2, 220, (n) => "\u843D\u96F7\u51B7\u5374\u7F29\u77ED " + n + " \u79D2", "spark"],
-        blade: ["gear", "\u6B66\u5668 \xB7 \u7130\u7EB9\u5203", 5, 120, (n) => "\u6B66\u5668\u4F24\u5BB3 +" + n * 6 + "%"],
-        armor: ["gear", "\u9632\u5177 \xB7 \u5B88\u671B\u6218\u7532", 5, 100, (n) => "\u9632\u7EBF\u751F\u547D +" + n * 90],
-        charm: ["gear", "\u9970\u54C1 \xB7 \u661F\u8292\u5760", 5, 110, (n) => "\u66B4\u51FB\u7387 +" + n * 2 + "%"]
-      };
-      var skills = [
-        "\u989D\u5916\u98DE\u5200 +2",
-        "\u51BB\u7ED3\u65F6\u4F24\u5BB3\u53D8\u4E3A\u4E09\u500D",
-        "\u98CE\u66B4\u9891\u7387\u7FFB\u500D",
-        "\u5206\u8EAB\u7531\u4E24\u540D\u589E\u81F3\u56DB\u540D",
-        "\u6BCF\u6B21\u8109\u51B2\u4FEE\u590D 12 \u70B9\u9632\u7EBF",
-        "\u9ED1\u6D1E\u8109\u51B2\u4F24\u5BB3\u7FFB\u500D"
-      ];
-      skills.forEach((text, i) => {
-        items["art" + i] = [
-          "art",
-          ["\u7130\u6F6E", "\u971C\u88C2", "\u8FDE\u96F7", "\u5343\u5F71", "\u6625\u751F", "\u6E6E\u706D"][i],
-          2,
-          240,
-          (n) => ["\u57FA\u7840\u7EDD\u6280", "\u6301\u7EED\u65F6\u95F4 +1 \u79D2", "\u5EF6\u65F6\u5E76\u5F3A\u5316 \xB7 " + text][n]
-        ];
-      });
-      var level = (s2, k) => s2.forge?.[k] ?? 0;
-      function valid(s2) {
-        if (s2.forge === void 0) return true;
-        return !!s2.forge && typeof s2.forge === "object" && !Array.isArray(s2.forge) && Object.entries(s2.forge).every(
-          ([k, v]) => Object.hasOwn(items, k) && Number.isInteger(v) && v >= 0 && v <= items[k][2]
-        );
-      }
-      function offer(s2, k) {
-        const [tab, name, max, base, desc] = items[k], n = level(s2, k), cost = base * (1 + n) ** 2;
-        const need = items[k][5];
-        const R2 = require_campaign();
-        const hero = tab === "art" ? R2.heroes[Number(k.slice(3))] : null;
-        const status = hero && s2.round === 1 && s2.cleared < hero[1] ? hero[1] + "\u5173\u89E3\u9501" : need && level(s2, need) < 2 ? items[need][1].split(" \xB7 ")[1] + " 2\u7EA7\u89E3\u9501" : n === max ? "\u5DF2\u6EE1\u7EA7" : s2.gold < cost ? "\u91D1\u5E01\u4E0D\u8DB3" : "";
-        const label = (i) => tab === "gear" ? grades[i] : "Lv." + i;
-        const detail = label(n) + " \xB7 " + desc(n) + (n < max ? "<br>\u2191 " + label(n + 1) + " \xB7 " + desc(n + 1) : "");
-        return { name: hero ? hero[0] + " \xB7 " + name : name, n, cost, status, detail, tab };
-      }
-      function buy(s2, k) {
-        if (!Object.hasOwn(items, k) || s2.pending) return false;
-        const { n, cost, status } = offer(s2, k);
-        if (status) return false;
-        s2.gold -= cost;
-        s2.forge ??= {};
-        s2.forge[k] = n + 1;
-        return true;
-      }
-      function page(s2, tab, btn2) {
-        const nav = Object.entries(tabs).map(([id, name]) => btn2("work-" + id, name, id === tab ? "selected" : "")).join("");
-        const list = Object.keys(items).filter((k) => items[k][0] === tab).map((k) => {
-          const { n, name, cost, status, detail } = offer(s2, k);
-          const price = status && status !== "\u91D1\u5E01\u4E0D\u8DB3" ? status : "\u25C6 " + cost;
-          return btn2(
-            "forge-" + k,
-            "<em>" + price + "</em>" + name + "<small>" + detail + "</small>",
-            "row rank" + n,
-            !!status
-          );
-        }).join("");
-        return '<div class="strip">' + nav + "</div><p>\u70B9\u51FB\u6253\u9020\u6216\u5347\u9636 \xB7 \u81EA\u52A8\u88C5\u5907\uFF0C\u8DE8\u7AE0\u8282\u4FDD\u7559</p>" + list;
-      }
-      module.exports = { level, valid, items, tabs, buy, page, offer };
     }
   });
 
@@ -1551,6 +1528,94 @@ aside:not(:empty) {
         else if (b2.kills === b2.limit && !b2.foes.length) b2.state = "won";
       }
       module.exports = { stats: stats2, stageInfo, battle, trigger, step };
+    }
+  });
+
+  // src/trials.js
+  var require_trials = __commonJS({
+    "src/trials.js"(exports, module) {
+      var tiers = [
+        ["\u6807\u51C6", 1, 1],
+        ["\u56F0\u96BE", 1.35, 1.25],
+        ["\u5927\u5E08", 1.8, 1.55]
+      ];
+      function tier(s2) {
+        return tiers[s2.tier ?? 0];
+      }
+      function chooseTier(s2, i) {
+        if (!Number.isInteger(i) || !tiers[i] || s2.pending) return false;
+        s2.tier = i;
+        return true;
+      }
+      function page(s2, btn2) {
+        const nav = tiers.map(([name], i) => btn2("tier-" + i, name, (s2.tier ?? 0) === i ? "selected" : "")).join("");
+        const [, scale, reward2] = tier(s2);
+        return '<h2>\u51FA\u6218\u96BE\u5EA6</h2><div class="strip">' + nav + "</div><p>\u654C\u4EBA\u751F\u547D \xD7" + scale + "\u3000\u80DC\u5229\u91D1\u5E01 \xD7" + reward2 + "</p><small>\u5F53\u524D\u8BBE\u7F6E\u4ECE\u4E0B\u4E00\u573A\u751F\u6548\uFF0C\u5931\u8D25\u4E0D\u989D\u5916\u52A0\u6210\u3002</small>";
+      }
+      module.exports = { tier, tiers, page, chooseTier, replay, settle, pick, valid, replayMenu };
+      function canReplay(s2, i) {
+        return Number.isInteger(i) && i >= 0 && i < 5 && !s2.pending && (s2.round > 1 || s2.cleared >= 20 * (i + 1));
+      }
+      function replayMenu(s2, btn2) {
+        const R2 = require_campaign();
+        return "<h2>\u7AE0\u8282\u91CD\u73A9</h2><small>\u72EC\u7ACB\u9009\u5361\uFF0C\u6BCF\u7AE0\u9996\u6218\u9501\u5B9A\u5F53\u524D\u5175\u5668\u3002\u80DC\u5229\u83B7\u5F97 30% \u91D1\u5E01\uFF0C\u4FDD\u7559\u4E3B\u7EBF\u8FDB\u5EA6\u3002</small>" + R2.chapters.map((name, i) => {
+          const r = s2.replays?.[i], ready = canReplay(s2, i);
+          return btn2(
+            "replay-" + i,
+            "<em>" + (ready ? "\u8FDB\u5165 \u203A" : "\u672A\u901A\u5173") + "</em>" + name + "<small>\u5DF2\u8FC7 " + (r?.cleared ?? 0) + "/20 \xB7 " + R2.weapons[r?.weapon ?? s2.weapon][0] + "</small>",
+            "row",
+            !ready
+          );
+        }).join("");
+      }
+      function replay(s2, i, rng = Math.random) {
+        if (!canReplay(s2, i)) return null;
+        s2.replays ??= {};
+        const r = s2.replays[i] ??= { cleared: 0, weapon: s2.weapon, cards: {}, pending: null };
+        if (r.pending) return null;
+        const b2 = require_battle().battle(
+          { ...s2, cleared: i * 20 + r.cleared, weapon: r.weapon, cards: r.cards },
+          rng
+        );
+        b2.mode = "replay";
+        b2.title = "\u91CD\u73A9 \xB7 " + b2.title;
+        return b2;
+      }
+      function settle(s2, b2, rng = Math.random) {
+        if (!b2 || b2.paid || !["won", "lost"].includes(b2.state) || !b2.mode) return false;
+        const won = b2.state === "won";
+        const i = b2.chapter, r = s2.replays?.[i];
+        if (!r || b2.stage !== 20 * i + r.cleared + 1 || r.pending) return false;
+        b2.paid = true;
+        require_guide().remember(s2, b2);
+        const coins2 = won ? Math.round((b2.coins + 80 + b2.stage) * 0.3 * b2.bonus) : 0;
+        s2.gold += coins2;
+        if (won) {
+          r.cleared++;
+          if (r.cleared === 20) delete s2.replays[i];
+          else r.pending = require_campaign().draw({ ...s2, cards: r.cards }, rng);
+        }
+        return coins2;
+      }
+      function pick(s2, i, j) {
+        const r = s2.replays?.[i], id = r?.pending?.[j];
+        if (!id) return false;
+        r.cards[id] = (r.cards[id] || 0) + 1;
+        r.pending = null;
+        const progress = { ...s2, cards: r.cards, weapon: r.weapon };
+        require_guide().remember(progress);
+        s2.found = progress.found;
+        return true;
+      }
+      function valid(s2) {
+        const { cards: cards2 } = require_campaign();
+        if (s2.replays === void 0) return true;
+        return !!s2.replays && typeof s2.replays === "object" && !Array.isArray(s2.replays) && Object.entries(s2.replays).every(
+          ([key, r]) => /^[0-4]$/.test(key) && r && Number.isInteger(r.cleared) && r.cleared >= 0 && r.cleared < 20 && [0, 1, 2].includes(r.weapon) && r.cards && typeof r.cards === "object" && Object.entries(r.cards).every(
+            ([id, n]) => Object.hasOwn(cards2, id) && Number.isInteger(n) && n >= 1 && n <= cards2[id][5]
+          ) && (r.pending === null || Array.isArray(r.pending) && r.pending.length === 3 && r.pending.every((id) => Object.hasOwn(cards2, id)))
+        );
+      }
     }
   });
 
@@ -2101,7 +2166,7 @@ aside:not(:empty) {
             } else if (f.type !== "throw") drawFx(f);
           }
           rect(0, 0, 360, 76, 0, grad(0, 76, "#0e183bd9", "#0e183b00"));
-          words("\u7B2C " + b2.stage + " \u5173", 180, 17, 16);
+          words((b2.mode === "replay" ? "\u91CD\u73A9 " : "") + "\u7B2C " + b2.stage + " \u5173", 180, 17, 16);
           words("\u25C6 " + b2.coins, 45, 24, 15, gold);
           frame2(99, 30, 162, 14, 6, "#1c243d");
           rect(102, 33, 156 * b2.kills / b2.limit, 8, 4, "#72dc58");
@@ -2396,7 +2461,7 @@ aside:not(:empty) {
     ui.querySelector(".list").scrollTop = top;
   }
   function trials() {
-    panel("\u6311\u6218\u5927\u5385", Trials.page(s, btn));
+    panel("\u6311\u6218\u5927\u5385", Trials.page(s, btn) + Trials.replayMenu(s, btn));
   }
   function workshop(tab = "gear", scroll = 0) {
     panel("\u5B88\u536B\u5DE5\u574A", stats() + W.page(s, tab, btn));
@@ -2455,6 +2520,7 @@ aside:not(:empty) {
     view.draw(b);
     if (b.kills > kills) tone(470);
     if (b.state === "play") return raf = requestAnimationFrame(frame);
+    if (b.mode) return trialResult();
     const n = R.settle(s, b);
     save();
     if (s.pending) {
@@ -2469,6 +2535,34 @@ aside:not(:empty) {
       );
       b = null;
     }
+  }
+  function replayPage(i, summary = "") {
+    const r = s.replays?.[i];
+    if (r?.pending) {
+      return panel(
+        "\u91CD\u73A9\u5F3A\u5316",
+        summary + r.pending.map(
+          (id, j) => btn(
+            "draft-" + i + "-" + j,
+            R.cards[id][r.weapon] + "<small>" + R.cards[id][3] + "</small>",
+            "row card"
+          )
+        ).join(""),
+        btn("trials", "\u7A0D\u540E\u9009\u62E9")
+      );
+    }
+    panel(
+      "\u7AE0\u8282\u91CD\u73A9",
+      summary,
+      btn("trials", "\u6311\u6218\u5927\u5385") + btn("replay-" + i, r ? "\u539F\u5173\u91CD\u8BD5" : "\u518D\u6B21\u6311\u6218", "main")
+    );
+  }
+  function trialResult() {
+    const fight = b, coins2 = Trials.settle(s, fight);
+    b = null;
+    save();
+    const text = "<h2>\u7B2C " + fight.stage + " \u5173 \xB7 " + (fight.state === "won" ? "\u80DC\u5229" : "\u5931\u5B88") + "</h2><p>\u83B7\u5F97 \u25C6 " + coins2 + "</p>" + report(fight.report);
+    return replayPage(fight.chapter, text);
   }
   function resume() {
     paused = false;
@@ -2498,6 +2592,17 @@ aside:not(:empty) {
         return map();
       case "upgrade":
         return upgrades();
+      case "draft": {
+        const chapter = Number(key);
+        if (Trials.pick(s, chapter, Number(button.dataset.do.split("-")[2]))) save();
+        return trials();
+      }
+      case "replay":
+        if (s.replays?.[i]?.pending) return replayPage(i);
+        b = Trials.replay(s, i);
+        if (!b) return trials();
+        save();
+        return resume();
       case "tier":
         if (Trials.chooseTier(s, i)) save();
         return trials();

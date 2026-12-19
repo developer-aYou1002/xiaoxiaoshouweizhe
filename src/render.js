@@ -557,7 +557,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       } else if (f.type !== 'throw') drawFx(f)
     }
     rect(0, 0, 360, 76, 0, grad(0, 76, '#0e183bd9', '#0e183b00'))
-    words('第 ' + b.stage + ' 关', 180, 17, 16)
+    words((b.mode === 'replay' ? '重玩 ' : '') + '第 ' + b.stage + ' 关', 180, 17, 16)
     words('◆ ' + b.coins, 45, 24, 15, gold)
     frame(99, 30, 162, 14, 6, '#1c243d')
     rect(102, 33, (156 * b.kills) / b.limit, 8, 4, '#72dc58')
