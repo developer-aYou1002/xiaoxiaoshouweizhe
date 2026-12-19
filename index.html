@@ -759,6 +759,80 @@ aside:not(:empty) {
     }
   });
 
+  // src/monsters.js
+  var require_monsters = __commonJS({
+    "src/monsters.js"(exports, module) {
+      var traits = {
+        medic: ["\u6CBB\u7597\u5E08", "\u6BCF\u9694\u4E24\u79D2\u6CBB\u7597\u9644\u8FD1\u53D7\u4F24\u7684\u540C\u4F34", "\uFF0B", "#10775c"],
+        split: ["\u5206\u88C2\u517D", "\u5012\u4E0B\u540E\u5206\u88C2\u4E3A\u4E24\u53EA\u5E7C\u517D", "\u5206", "#7b418e"],
+        bomb: ["\u7206\u7834\u624B", "\u63A5\u8FD1\u57CE\u5899\u540E\u84C4\u529B\u81EA\u7206\uFF0C\u51B0\u5C01\u53EF\u5EF6\u7F13", "\u7206", "#c13128"],
+        caller: ["\u53EC\u5524\u5E08", "\u9996\u6B21\u65BD\u6CD5\u53EC\u5524\u4E24\u53EA\u5E7C\u517D", "\u53EC", "#3c4bbc"]
+      };
+      function trait(stage, id) {
+        if (stage < 3 || id % 9 !== 3) return null;
+        return Object.keys(traits)[(Math.floor(id / 9) + stage - 3) % Math.min(4, stage - 2)];
+      }
+      function addPair(b2, e) {
+        for (const side of [-1, 1]) {
+          const x = Math.max(24, Math.min(336, e.x + side * 26)), hp = Math.ceil(60 * b2.scale);
+          b2.foes.push({
+            id: b2.limit++,
+            x,
+            base: x,
+            y: Math.max(16, e.y - 16),
+            kind: "runner",
+            child: true,
+            boss: null,
+            big: false,
+            hp,
+            max: hp,
+            phase: b2.rng(),
+            speed: 64,
+            attack: 0,
+            hit: 0,
+            dead: 0,
+            freeze: 0,
+            chill: 0,
+            burn: 0,
+            venom: 0,
+            dot: 0,
+            stun: 0,
+            siege: 0,
+            next: Infinity
+          });
+        }
+      }
+      function update(b2, e, dt, fx, strike, die) {
+        if (!e.trait || e.y < 15) return false;
+        e.castLeft -= dt;
+        if (e.trait === "medic" && e.castLeft <= 0) {
+          e.castLeft = 2;
+          for (const other of b2.foes) {
+            if (other === e || other.dead || other.hp >= other.max || Math.hypot(other.x - e.x, other.y - e.y) > 118)
+              continue;
+            other.hp = Math.min(other.max, other.hp + Math.ceil(other.max * 0.12));
+            fx(b2, "heal", other);
+          }
+        }
+        if (e.trait === "caller" && e.castLeft <= 0) {
+          e.castLeft = Infinity;
+          addPair(b2, e);
+        }
+        if (e.trait === "bomb" && e.y >= 350) {
+          e.fuse = (e.fuse ?? 1.45) - dt;
+          if (e.fuse <= 0) {
+            strike(b2, 170 + b2.chapter * 36, "contact");
+            fx(b2, "boom", e, { r: 96 });
+            die(b2, e);
+          }
+          return true;
+        }
+        return false;
+      }
+      module.exports = { traits, trait, addPair, update };
+    }
+  });
+
   // src/waves.js
   var require_waves = __commonJS({
     "src/waves.js"(exports, module) {
@@ -785,6 +859,7 @@ aside:not(:empty) {
     "src/battle.js"(exports, module) {
       var { create, strike } = require_report();
       var Evo2 = require_evolution();
+      var mobs = require_monsters();
       var waves = require_waves();
       var R2 = require_campaign();
       var { sin, cos, min, max, PI, hypot } = Math;
@@ -845,6 +920,7 @@ aside:not(:empty) {
           kills: 0,
           spawned: 0,
           waves: waves(info),
+          baseCount: info.limit,
           shots: [],
           foes: [],
           fx: [],
@@ -871,7 +947,7 @@ aside:not(:empty) {
         return b2;
       }
       function spawn(b2, y, lane) {
-        const id = b2.spawned++, boss = id === b2.limit - 1 ? b2.boss : null;
+        const id = b2.spawned++, boss = id === b2.baseCount - 1 ? b2.boss : null;
         const big = !!boss || id % 12 === 7;
         const kind = big ? "elite" : ["normal", "runner", "normal", "guard", "normal", "runner", "normal"][(id + b2.stage) % 7];
         const x = lane ?? (y > 0 ? [72, 180, 287, 115, 226, 321][id] : 40 + (id * 101 + b2.stage * 37) % 280);
@@ -884,6 +960,8 @@ aside:not(:empty) {
           base: x,
           y,
           kind,
+          trait: big ? null : mobs.trait(b2.stage, id),
+          castLeft: 1.4,
           boss,
           big,
           hp,
@@ -916,6 +994,10 @@ aside:not(:empty) {
         e.hit = 0.19;
         fx(b2, "hit", e, { n, crit });
         if (e.hp > 0) return;
+        die(b2, e);
+      }
+      function die(b2, e) {
+        if (e.trait === "split") mobs.addPair(b2, e);
         e.dead = 1e-3;
         b2.kills++;
         b2.coins += e.boss ? 120 : e.big ? 15 : 3;
@@ -999,6 +1081,7 @@ aside:not(:empty) {
           return;
         }
         if (b2.frost > 0 || e.freeze > 0 || e.stun > 0 || b2.special > 0 && (b2.h === 1 || b2.h === 4)) return;
+        if (mobs.update(b2, e, dt, fx, strike, die)) return;
         if (e.siege > 0 && (e.siege -= dt) <= 0) {
           b2.siegeHits++;
           const n = b2.siegeDamage;
@@ -1214,6 +1297,7 @@ aside:not(:empty) {
   // src/render.js
   var require_render = __commonJS({
     "src/render.js"(exports, module) {
+      var { traits } = require_monsters();
       var R2 = require_campaign();
       module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
         const pi = Math.PI, gold = "#ffdc59", white = "#fff";
@@ -1334,6 +1418,7 @@ aside:not(:empty) {
         function enemy(e, b2) {
           const { target, aim: aim2, frost } = b2;
           let size = e.boss ? 119 : e.big ? 98 : e.kind === "runner" ? 54 : e.kind === "guard" ? 74 : 65, mode = e.dead ? 2 : e.y >= 424 ? 1 : 0;
+          if (e.child) size *= 0.74;
           const recoil = Math.max(0, e.hit / 0.21);
           const k = e.dead ? e.dead / 0.44 : mode === 1 ? Math.min(1, (0.95 - e.attack) / 0.43) : e.phase % 1;
           c.save();
@@ -1353,6 +1438,13 @@ aside:not(:empty) {
             e.dead ? 1 - 0.45 * k : 1,
             monsters && monsters(e, b2.chapter, mode, k)
           );
+          if (e.trait && !e.dead) {
+            const [, , label, color] = traits[e.trait];
+            const x = e.x + size * 0.28, y = e.y + size * 0.15;
+            rect(x - 10, y - 10, 20, 20, 10, color, "#ffe598", 1.4);
+            words(e.fuse ? Math.ceil(e.fuse) : label, x, y, 13, white, 1);
+            if (e.fuse) rect(e.x - 30, e.y + 25, 60 * e.fuse / 1.45, 4, 2, "#ff382e");
+          }
           if ((frost > 0 || e.freeze > 0 || b2.special > 0 && b2.h === 1) && !e.dead)
             poly(
               [
@@ -1727,7 +1819,8 @@ aside:not(:empty) {
           }
           const names = ["\u75BE\u5C04", "\u51B0\u5C01", "\u843D\u96F7", R2.heroes[b2.h][3]];
           for (const f of b2.fx) {
-            if (f.type === "skill") words(names[f.i], 180, 396 - f.t * 70, 21, gold);
+            if (f.type === "heal") words("\u271A", f.x, f.y - f.t * 54, 22, "#68ff99");
+            else if (f.type === "skill") words(names[f.i], 180, 396 - f.t * 70, 21, gold);
             else if (f.type === "boom") {
               const r = f.r * (0.4 + f.t * 1.4);
               rect(f.x - r, f.y - r, 2 * r, 2 * r, r, "#ff9b141a", "#ffdc6599", 3);

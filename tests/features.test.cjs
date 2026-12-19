@@ -43,3 +43,31 @@ test('三武器五条进化路径，组合提示、实战场地、追踪与环�
     a.ok(b.fx.some((f) => f.type === 'arc') || b.report.damage.effect > 0)
   }
 })
+test('特殊怪治疗、分裂、一次召唤与蓄力爆破', () => {
+  const M = require('../src/monsters')
+  const s = R.fresh()
+  s.cleared = 5
+  const b = B.battle(s, () => 0.3),
+    e = b.foes[0],
+    other = b.foes[1]
+  e.trait = 'medic'
+  e.castLeft = 0
+  other.hp = 1
+  M.update(b, e, 0.01, () => {})
+  a.ok(other.hp > 1)
+  e.trait = 'caller'
+  e.castLeft = 0
+  M.update(b, e, 0.01)
+  M.update(b, e, 10)
+  a.equal(b.limit, b.baseCount + 2)
+  e.trait = 'split'
+  e.hp = 1
+  B.trigger(b, 2)
+  a.equal(b.limit, b.baseCount + 4)
+  const bomber = b.foes.find((v) => !v.dead)
+  bomber.trait = 'bomb'
+  bomber.y = 350
+  bomber.fuse = 0.001
+  B.step(b, 1 / 120)
+  a.ok(bomber.dead && b.report.loss.contact > 0)
+})

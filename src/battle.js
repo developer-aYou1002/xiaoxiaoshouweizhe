@@ -1,5 +1,6 @@
 const { create, strike } = require('./report')
 const Evo = require('./evolution')
+const mobs = require('./monsters')
 const waves = require('./waves')
 const R = require('./campaign')
 const { sin, cos, min, max, PI, hypot } = Math
@@ -75,6 +76,7 @@ function battle(s, rng = Math.random) {
     kills: 0,
     spawned: 0,
     waves: waves(info),
+    baseCount: info.limit,
     shots: [],
     foes: [],
     fx: [],
@@ -102,7 +104,7 @@ function battle(s, rng = Math.random) {
 }
 function spawn(b, y, lane) {
   const id = b.spawned++,
-    boss = id === b.limit - 1 ? b.boss : null
+    boss = id === b.baseCount - 1 ? b.boss : null
   const big = !!boss || id % 12 === 7
   const kind = big
     ? 'elite'
@@ -117,6 +119,8 @@ function spawn(b, y, lane) {
     base: x,
     y,
     kind,
+    trait: big ? null : mobs.trait(b.stage, id),
+    castLeft: 1.4,
     boss,
     big,
     hp,
@@ -149,6 +153,10 @@ function hurt(b, e, damage, crit = false, source = 'effect') {
   e.hit = 0.19
   fx(b, 'hit', e, { n, crit })
   if (e.hp > 0) return
+  die(b, e)
+}
+function die(b, e) {
+  if (e.trait === 'split') mobs.addPair(b, e)
   e.dead = 0.001
   b.kills++
   b.coins += e.boss ? 120 : e.big ? 15 : 3
@@ -237,6 +245,7 @@ function advance(b, e, dt) {
     return
   }
   if (b.frost > 0 || e.freeze > 0 || e.stun > 0 || (b.special > 0 && (b.h === 1 || b.h === 4))) return
+  if (mobs.update(b, e, dt, fx, strike, die)) return
   if (e.siege > 0 && (e.siege -= dt) <= 0) {
     b.siegeHits++
     const n = b.siegeDamage

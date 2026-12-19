@@ -1,3 +1,4 @@
+const { traits } = require('./monsters')
 const R = require('./campaign')
 module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
   const pi = Math.PI,
@@ -123,6 +124,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     const { target, aim, frost } = b
     let size = e.boss ? 119 : e.big ? 98 : e.kind === 'runner' ? 54 : e.kind === 'guard' ? 74 : 65,
       mode = e.dead ? 2 : e.y >= 424 ? 1 : 0
+    if (e.child) size *= 0.74
     const recoil = Math.max(0, e.hit / 0.21)
     const k = e.dead ? e.dead / 0.44 : mode === 1 ? Math.min(1, (0.95 - e.attack) / 0.43) : e.phase % 1
     c.save()
@@ -142,6 +144,14 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       e.dead ? 1 - 0.45 * k : 1,
       monsters && monsters(e, b.chapter, mode, k),
     )
+    if (e.trait && !e.dead) {
+      const [, , label, color] = traits[e.trait]
+      const x = e.x + size * 0.28,
+        y = e.y + size * 0.15
+      rect(x - 10, y - 10, 20, 20, 10, color, '#ffe598', 1.4)
+      words(e.fuse ? Math.ceil(e.fuse) : label, x, y, 13, white, 1)
+      if (e.fuse) rect(e.x - 30, e.y + 25, (60 * e.fuse) / 1.45, 4, 2, '#ff382e')
+    }
     if ((frost > 0 || e.freeze > 0 || (b.special > 0 && b.h === 1)) && !e.dead)
       poly(
         [
@@ -520,7 +530,8 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     }
     const names = ['疾射', '冰封', '落雷', R.heroes[b.h][3]]
     for (const f of b.fx) {
-      if (f.type === 'skill') words(names[f.i], 180, 396 - f.t * 70, 21, gold)
+      if (f.type === 'heal') words('✚', f.x, f.y - f.t * 54, 22, '#68ff99')
+      else if (f.type === 'skill') words(names[f.i], 180, 396 - f.t * 70, 21, gold)
       else if (f.type === 'boom') {
         const r = f.r * (0.4 + f.t * 1.4)
         rect(f.x - r, f.y - r, 2 * r, 2 * r, r, '#ff9b141a', '#ffdc6599', 3)
