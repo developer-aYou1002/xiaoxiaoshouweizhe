@@ -121,6 +121,7 @@ function settle(s, b, rng = Math.random) {
   const coins = Math.round(
     (b.coins + (win ? 80 + b.stage : Math.min(45, Math.floor(b.time)))) * (1 + 0.06 * level(s, 'gold')),
   )
+  if (b.report) s.report = b.report
   s.gold += coins
   if (win) {
     s.cleared++
@@ -175,6 +176,7 @@ function validate(s) {
     const base = k.replace(/[0-9]+$/, '')
     if (!count(n) || !Object.hasOwn(upgrades, base) || n > upgrades[base][2]) return false
   }
+  if (s.report !== undefined && !require('./report').valid(s.report)) return false
   if (s.pending === null) return true
   const { left, options, coins } = s.pending
   if (

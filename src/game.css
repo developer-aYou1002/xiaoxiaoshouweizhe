@@ -441,3 +441,7 @@ aside:not(:empty) {
   height: 100%;
   background: #ffca50;
 }
+.report { background:#142344; padding:2.5cqw; border-radius:2cqw; font-size:3.6cqw; line-height:1.9; }
+.report summary { cursor:pointer; color:#ffe59c; }
+.meter { display:grid;grid-template-columns: 25% 1fr 38%;gap:1cqw;align-items:center;text-align:right }
+.meter progress {width:100%;accent-color:#49dcbf}

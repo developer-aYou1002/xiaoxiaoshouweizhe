@@ -1,3 +1,4 @@
+const { create, strike } = require('./report')
 const waves = require('./waves')
 const R = require('./campaign')
 const { sin, cos, min, max, PI, hypot } = Math
@@ -88,6 +89,7 @@ function battle(s, rng = Math.random) {
     charge: 0,
     pulse: 0,
     scale: enemyScale(info, s.round),
+    report: create(),
     siegeHits: 0,
     siegeDamage: 185 + info.chapter * 44 + (info.local % 5 === 0 ? 45 : 0),
   }
@@ -135,9 +137,10 @@ function spawn(b, y, lane) {
 function fx(b, type, e, extra = {}) {
   if (b.fx.length < 210) b.fx.push({ type, x: e.x, y: e.y, t: 0, ...extra })
 }
-function hurt(b, e, damage, crit = false) {
+function hurt(b, e, damage, crit = false, source = 'effect') {
   if (e.dead) return
   const n = Math.max(1, Math.round(damage))
+  b.report.damage[source] += min(n, e.hp)
   e.hp -= n
   e.hit = 0.19
   fx(b, 'hit', e, { n, crit })
@@ -173,6 +176,7 @@ function trigger(b, i) {
     b.special = [5, 5, 4, 7, 6, 6][b.h]
     b.pulse = 0
   }
+  b.report.casts[i]++
   b.cd[i] = [9, 13, 11, b.p.cooldown][i]
   if (i === 0) b.rapid = 3.8
   if (i === 1) b.frost = 3.1
@@ -182,7 +186,7 @@ function trigger(b, i) {
       .sort((a, z) => z.y - a.y)
       .slice(0, 7)) {
       fx(b, 'bolt', e)
-      hurt(b, e, b.p.dmg * 3.5, true)
+      hurt(b, e, b.p.dmg * 3.5, true, 'bolt')
     }
   fx(b, 'skill', { x: 180, y: 400 }, { i })
   return true
@@ -201,9 +205,9 @@ function skills(b, dt) {
   for (const e of b.foes.filter(active)) {
     if (h === 2) {
       fx(b, 'bolt', e)
-      hurt(b, e, b.p.dmg * 1.8, true)
+      hurt(b, e, b.p.dmg * 1.8, true, 'hero')
     }
-    if (h === 4 || h === 5) hurt(b, e, b.p.dmg * 0.66)
+    if (h === 4 || h === 5) hurt(b, e, b.p.dmg * 0.66, false, 'hero')
   }
 }
 function advance(b, e, dt) {
@@ -232,7 +236,7 @@ function advance(b, e, dt) {
   if (e.siege > 0 && (e.siege -= dt) <= 0) {
     b.siegeHits++
     const n = b.siegeDamage
-    b.life = max(0, b.life - n)
+    strike(b, n, 'siege')
     fx(b, 'arc', e, { endX: e.x, endY: 451 })
     fx(b, 'wall', { x: e.x, y: 451 }, { n })
   }
@@ -240,7 +244,7 @@ function advance(b, e, dt) {
     // 五章首领依次具有冲锋、震地、寒甲、再生、狂暴。
     e.next = b.time + 4
     if (b.chapter === 0) e.y = min(424, e.y + 40)
-    if (b.chapter === 1) b.life = max(0, b.life - 58)
+    if (b.chapter === 1) strike(b, 58, 'boss')
     if (b.chapter === 2) e.armor = 1.5
     if (b.chapter === 3) e.hp = min(e.max, e.hp + 0.045 * e.max)
     if (b.chapter === 4) e.speed += 6
@@ -253,7 +257,7 @@ function advance(b, e, dt) {
   e.x += (e.base + sin(e.phase * 0.78) * (e.kind === 'runner' ? 20 : 7) - e.x) * min(1, dt * 6)
   if (e.y >= 424 && (e.attack -= dt) <= 0) {
     const n = (e.boss ? 210 : e.big ? 112 : 55) + 5 * b.chapter
-    b.life = max(0, b.life - n)
+    strike(b, n, e.boss ? 'boss' : 'contact')
     e.attack = 0.95
     fx(b, 'wall', { x: e.x, y: 451 }, { n })
   }
@@ -313,7 +317,7 @@ function impact(b, p, e) {
   if (h === 5) dmg *= 1 + 0.018 * min(b.kills, 50)
   if (e.armor > 0) dmg *= 0.5
   if (w === 1 && p.back && c.return) dmg *= 2
-  hurt(b, e, dmg, crit)
+  hurt(b, e, dmg, crit, p.fragment ? 'effect' : 'weapon')
   if (c.ice || h === 1) e.chill = 2
   if (c.ice && b.rng() < 0.17 * c.ice) e.freeze = 1.3
   if (c.burn || (h === 0 && b.special > 0)) e.burn = 2

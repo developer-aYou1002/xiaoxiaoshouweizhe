@@ -1,3 +1,4 @@
+const report = require('./report').show
 const R = require('./campaign'),
   B = require('./battle')
 const $ = (q) => document.querySelector(q),
@@ -176,6 +177,7 @@ function cards() {
   panel(
     '强化一览',
     stats() +
+      report(s.report) +
       '<p>永久专精</p>' +
       R.master.map((desc, i) => `<div>${desc} × ${s.master[i]}</div>`).join('') +
       '<p>本章武器强化</p>' +
@@ -196,7 +198,8 @@ function reward() {
       : []
   panel(
     '第 ' + s.cleared + ' 关胜利',
-    `<p>获得 ◆ ${p.coins}${unlock.length ? '　解锁 ' + unlock.join('、') : ''}</p><h2>${end ? '永久专精' : R.weapons[s.weapon][0] + '强化'} · 三选一</h2>` +
+    report(s.report) +
+      `<p>获得 ◆ ${p.coins}${unlock.length ? '　解锁 ' + unlock.join('、') : ''}</p><h2>${end ? '永久专精' : R.weapons[s.weapon][0] + '强化'} · 三选一</h2>` +
       p.options
         .map((id, i) => {
           const a = R.cards[id]
@@ -256,7 +259,8 @@ function frame(now) {
     tone(165)
     panel(
       '防线失守',
-      `<h2>第 ${b.stage} 关</h2><p>击败 ${b.kills} 名敌人 · 获得 ◆ ${n}</p><p>本章强化已保留。${b.siegeHits ? `红标敌人攻城 ${b.siegeHits} 次。按住瞄准红标，冰封可暂停倒计时。` : '回营后可提升永久属性，继续挑战这一关。'}</p>`,
+      report(b.report) +
+        `<h2>第 ${b.stage} 关</h2><p>击败 ${b.kills} 名敌人 · 获得 ◆ ${n}</p><p>本章强化已保留。${b.siegeHits ? `红标敌人攻城 ${b.siegeHits} 次。按住瞄准红标，冰封可暂停倒计时。` : '回营后可提升永久属性，继续挑战这一关。'}</p>`,
       btn('camp', '返回营地') + btn('upgrade', '永久强化') + btn('start', '原关重试', 'main'),
     )
     b = null
