@@ -85,6 +85,15 @@ function camp() {
   const ready = Object.keys(R.upgrades).some(
     (id) => R.level(s, id) < R.upgrades[id][2] && R.price(s, id) <= s.gold,
   )
+  const tip =
+    info.chapter > 0 && info.local <= 3
+      ? '换章缓冲 · 敌人生命 −' +
+        [38, 24, 11][info.local - 1] +
+        '% · ' +
+        (s.locked ? '强化保留' : '出战锁定兵器')
+      : s.locked
+        ? '失败保留本章强化 · 回营可换人'
+        : '首次出战后，本章武器锁定'
   const tools = [
     ['hero', img(heroes[s.hero]), R.heroes[s.hero][0]],
     ['weapon', img(arms[s.weapon]), R.weapons[s.weapon][0] + (s.locked ? ' · 已定' : '')],
@@ -96,7 +105,7 @@ function camp() {
   <div class="dock">
   ${btn('map', `<span>第 ${info.chapter + 1} 章 · ${info.title}</span><small>已过 ${info.local - 1}/20</small><b>地图 ›</b>`, 'map')}
   ${btn('start', `${s.locked ? '继续' : '挑战'}第 ${info.n} 关${info.boss ? ' · ' + info.boss : '　▶'}`, 'main')}
-  <small>${s.locked ? '失败保留本章强化 · 回营可换人' : '首次出战后，本章武器锁定'}</small>
+  <small>${tip}</small>
   <div class="tools">${tools.map(([key, icon, label]) => btn(key, icon + '<span>' + label + '</span>')).join('')}</div>
   </div>`
 }

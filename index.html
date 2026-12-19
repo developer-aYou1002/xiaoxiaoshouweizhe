@@ -898,7 +898,8 @@ aside:not(:empty) {
         const stage = info.n - 1, level = info.local - 1;
         const campaign = (1 + 0.16 * stage + (stage ? 0.3 : 0) + min(1.2, stage * 0.25)) * (1 + 0.041 * stage);
         const chapter = (1 + 0.045 * level) * (1 + 0.035 * level);
-        return campaign * chapter * (1 + 0.55 * (round - 1));
+        const grace = info.chapter > 0 ? [0.62, 0.76, 0.89][level] ?? 1 : 1;
+        return campaign * chapter * grace * (1 + 0.55 * (round - 1));
       }
       function battle(s2, rng = Math.random) {
         const ticket = R2.begin(s2);
@@ -1274,7 +1275,7 @@ aside:not(:empty) {
               const count = Math.min(5, wave.count - row * 5);
               const enemy = spawn(b2, 113 - row * 57, 180 + (i % 5 - (count - 1) / 2) * 66);
               if (i === 0 || b2.stage >= 5 && i === 4) {
-                enemy.siege = b2.stage < 3 ? 3.6 : 2.6;
+                enemy.siege = b2.local <= 3 ? 3.6 : 2.6;
                 enemy.hp = enemy.max = Math.round(enemy.max * 1.6);
               }
             }
@@ -2027,6 +2028,7 @@ aside:not(:empty) {
     const ready = Object.keys(R.upgrades).some(
       (id) => R.level(s, id) < R.upgrades[id][2] && R.price(s, id) <= s.gold
     );
+    const tip = info.chapter > 0 && info.local <= 3 ? "\u6362\u7AE0\u7F13\u51B2 \xB7 \u654C\u4EBA\u751F\u547D \u2212" + [38, 24, 11][info.local - 1] + "% \xB7 " + (s.locked ? "\u5F3A\u5316\u4FDD\u7559" : "\u51FA\u6218\u9501\u5B9A\u5175\u5668") : s.locked ? "\u5931\u8D25\u4FDD\u7559\u672C\u7AE0\u5F3A\u5316 \xB7 \u56DE\u8425\u53EF\u6362\u4EBA" : "\u9996\u6B21\u51FA\u6218\u540E\uFF0C\u672C\u7AE0\u6B66\u5668\u9501\u5B9A";
     const tools = [
       ["hero", img(heroes[s.hero]), R.heroes[s.hero][0]],
       ["weapon", img(arms[s.weapon]), R.weapons[s.weapon][0] + (s.locked ? " \xB7 \u5DF2\u5B9A" : "")],
@@ -2038,7 +2040,7 @@ aside:not(:empty) {
   <div class="dock">
   ${btn("map", `<span>\u7B2C ${info.chapter + 1} \u7AE0 \xB7 ${info.title}</span><small>\u5DF2\u8FC7 ${info.local - 1}/20</small><b>\u5730\u56FE \u203A</b>`, "map")}
   ${btn("start", `${s.locked ? "\u7EE7\u7EED" : "\u6311\u6218"}\u7B2C ${info.n} \u5173${info.boss ? " \xB7 " + info.boss : "\u3000\u25B6"}`, "main")}
-  <small>${s.locked ? "\u5931\u8D25\u4FDD\u7559\u672C\u7AE0\u5F3A\u5316 \xB7 \u56DE\u8425\u53EF\u6362\u4EBA" : "\u9996\u6B21\u51FA\u6218\u540E\uFF0C\u672C\u7AE0\u6B66\u5668\u9501\u5B9A"}</small>
+  <small>${tip}</small>
   <div class="tools">${tools.map(([key, icon, label]) => btn(key, icon + "<span>" + label + "</span>")).join("")}</div>
   </div>`;
   }

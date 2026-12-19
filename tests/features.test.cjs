@@ -97,3 +97,19 @@ test('五章首领半血只召唤一次，落雷打断蓄力，随后能重新�
     a.ok([king.dash > 0, b.report.loss.boss > 0, king.armor > 0, king.hp > king.max / 2, king.speed > 42][i])
   }
 })
+test('新章节开局三关有恢复期，第四关回归标准节奏', () => {
+  for (const cleared of [20, 40, 60, 80]) {
+    const factors = [0, 1, 2, 3].map((i) => {
+      const s = R.fresh()
+      s.cleared = cleared + i
+      return (
+        B.battle(s).scale /
+        ((2.5 + 0.16 * s.cleared) * (1 + 0.041 * s.cleared) * (1 + 0.045 * i) * (1 + 0.035 * i))
+      )
+    })
+    a.deepEqual(
+      factors.map((x) => Math.round(x * 100)),
+      [62, 76, 89, 100],
+    )
+  }
+})

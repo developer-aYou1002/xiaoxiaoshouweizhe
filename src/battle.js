@@ -53,7 +53,9 @@ function enemyScale(info, round) {
     level = info.local - 1
   const campaign = (1 + 0.16 * stage + (stage ? 0.3 : 0) + min(1.2, stage * 0.25)) * (1 + 0.041 * stage)
   const chapter = (1 + 0.045 * level) * (1 + 0.035 * level)
-  return campaign * chapter * (1 + 0.55 * (round - 1))
+  // 换章后卡组清空，前三关让玩家重新组建流派。
+  const grace = info.chapter > 0 ? ([0.62, 0.76, 0.89][level] ?? 1) : 1
+  return campaign * chapter * grace * (1 + 0.55 * (round - 1))
 }
 function battle(s, rng = Math.random) {
   const ticket = R.begin(s)
@@ -438,7 +440,7 @@ function deployWave(b) {
         const count = Math.min(5, wave.count - row * 5)
         const enemy = spawn(b, 113 - row * 57, 180 + ((i % 5) - (count - 1) / 2) * 66)
         if (i === 0 || (b.stage >= 5 && i === 4)) {
-          enemy.siege = b.stage < 3 ? 3.6 : 2.6
+          enemy.siege = b.local <= 3 ? 3.6 : 2.6
           enemy.hp = enemy.max = Math.round(enemy.max * 1.6)
         }
       }
