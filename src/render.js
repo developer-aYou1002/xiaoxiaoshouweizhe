@@ -663,6 +663,23 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     terrain,
     draw,
     lobby,
+    enemyIcon(id) {
+      const boss = id.startsWith('boss')
+      const big = id === 'elite' || boss
+      const tmp = document.createElement('canvas')
+      tmp.width = tmp.height = 140
+      const ctx = tmp.getContext('2d')
+      if (monsters) {
+        const frame = monsters(
+          { kind: big ? 'elite' : ['guard', 'runner'].includes(id) ? id : 'normal', boss: boss ? id : null },
+          boss ? Number(id.slice(4)) : 0,
+          0,
+          0,
+        )
+        ctx.drawImage(frame, 0, 0, 140, 140)
+      } else ctx.drawImage(sprites, 0, (big ? 5 : 2) * 192, 192, 192, 0, 0, 140, 140)
+      return tmp.toDataURL()
+    },
     setRanger(sheet, enemies) {
       monsters = enemies
       ranger = sheet

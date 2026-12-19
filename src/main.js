@@ -104,6 +104,7 @@ function camp() {
   ui.innerHTML = `<nav>${coins()}<span>第 ${s.round} 周目</span>${sound()}</nav>
   <h1>小小守卫者</h1>
   ${btn('work', '<b>⚒</b>工坊', 'shortcut')}
+  ${btn('guide-0', '<b>✧</b>图鉴', 'shortcut guide')}
   <div class="dock">
   ${btn('map', `<span>第 ${info.chapter + 1} 章 · ${info.title}</span><small>已过 ${info.local - 1}/20</small><b>地图 ›</b>`, 'map')}
   ${btn('start', `${s.locked ? '继续' : '挑战'}第 ${info.n} 关${info.boss ? ' · ' + info.boss : '　▶'}`, 'main')}
@@ -313,6 +314,8 @@ ui.onclick = (e) => {
       return map()
     case 'upgrade':
       return upgrades()
+    case 'guide':
+      return panel('远征图鉴', require('./guide').page(s, i, btn, img, heroes, arms, view.enemyIcon))
     case 'work':
       return workshop(key)
     case 'forge':

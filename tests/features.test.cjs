@@ -191,3 +191,15 @@ test('六名守卫独立进化且锁定角色不可购买', () => {
     if (i === 5) a.ok(b.report.damage.hero > start.report.damage.hero)
   }
 })
+test('图鉴持久记录实际出现的怪物与已激活进化，不解锁未见首领', () => {
+  const s = R.fresh()
+  s.cleared = 2
+  s.cards = { ice: 1, pierce: 1 }
+  const b = B.battle(s, () => 0.5)
+  b.aim = { x: 355, y: 446 }
+  advance(b, 60)
+  R.settle(s, b)
+  a.ok(s.found.includes('0ice') && s.found.includes('medic'))
+  a.ok(!s.found.includes('boss0'))
+  a.ok(R.validate(s))
+})

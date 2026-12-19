@@ -116,6 +116,7 @@ function battle(s, rng = Math.random) {
     evo: Evo.active(s.cards),
     pools: [],
     nextShadow: 0,
+    seen: new Set(),
     report: create(),
     siegeHits: 0,
     siegeDamage: 185 + info.chapter * 44 + (info.local % 5 === 0 ? 45 : 0),
@@ -160,6 +161,8 @@ function spawn(b, y, lane) {
     next: boss ? b.time + 1.55 : Infinity,
     siege: 0,
   }
+  b.seen.add(boss ? 'boss' + b.chapter : kind)
+  if (enemy.trait) b.seen.add(enemy.trait)
   b.foes.push(enemy)
   return enemy
 }

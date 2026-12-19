@@ -121,6 +121,7 @@ function settle(s, b, rng = Math.random) {
   const coins = Math.round(
     (b.coins + (win ? 80 + b.stage : Math.min(45, Math.floor(b.time)))) * (1 + 0.06 * level(s, 'gold')),
   )
+  require('./guide').remember(s, b)
   if (b.report) s.report = b.report
   s.gold += coins
   if (win) {
@@ -143,6 +144,7 @@ function choose(s, id) {
     s.locked = false
     s.cards = {}
   } else s.cards[id] = (s.cards[id] || 0) + 1
+  require('./guide').remember(s)
   s.pending = null
   return true
 }
@@ -177,6 +179,8 @@ function validate(s) {
     if (!count(n) || !Object.hasOwn(upgrades, base) || n > upgrades[base][2]) return false
   }
   if (!require('./workshop').valid(s)) return false
+  if (s.found !== undefined && (!Array.isArray(s.found) || s.found.some((x) => typeof x !== 'string')))
+    return false
   if (s.report !== undefined && !require('./report').valid(s.report)) return false
   if (s.pending === null) return true
   const { left, options, coins } = s.pending
