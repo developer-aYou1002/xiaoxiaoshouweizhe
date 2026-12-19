@@ -1,0 +1,510 @@
+const R = require('./campaign')
+module.exports = (c, [bg, sprites, maps, extra]) => {
+  const pi = Math.PI,
+    gold = '#ffdc59',
+    white = '#fff'
+  let time = 0,
+    rapid = 0
+  c.scale(2, 2)
+  function hero(h, row, x, y, size, k, face = 1) {
+    c.save()
+    c.translate(x, y)
+    c.scale(face, 1)
+    sprite(h ? 8 + (h - 1) * 2 + row : row, k, 0, 0, size)
+    c.restore()
+  }
+  function rect(x, y, w, h, r, fill, line, width = 1) {
+    c.beginPath()
+    c.roundRect(x, y, w, h, r)
+    c.fillStyle = fill
+    c.fill()
+    if (line) {
+      c.strokeStyle = line
+      c.lineWidth = width
+      c.stroke()
+    }
+  }
+  function grad(y, h, ...colors) {
+    const g = c.createLinearGradient(0, y, 0, y + h)
+    colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v))
+    return g
+  }
+  function words(str, x, y, size = 14, fill = white, stroke = 3) {
+    c.font = '900 ' + size + 'px "PingFang SC",system-ui,sans-serif'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.lineJoin = 'round'
+    c.strokeStyle = '#231720'
+    c.lineWidth = stroke
+    if (stroke) c.strokeText(str, x, y)
+    c.fillStyle = fill
+    c.fillText(str, x, y)
+  }
+  function line(points, col, w = 1) {
+    c.beginPath()
+    for (let p of points) c.lineTo(...p)
+    c.lineWidth = w
+    c.strokeStyle = col
+    c.stroke()
+  }
+  function poly(points, col, edge, w) {
+    c.beginPath()
+    for (let p of points) c.lineTo(...p)
+    c.closePath()
+    c.fillStyle = col
+    c.fill()
+    if (edge) {
+      c.lineWidth = w
+      c.strokeStyle = edge
+      c.stroke()
+    }
+  }
+  function sprite(row, k, x, y, size, scale = 1) {
+    c.save()
+    c.translate(x, y)
+    c.scale(scale, scale)
+    const sh = c.createRadialGradient(0, 0, 0, 0, 0, size * 0.34)
+    sh.addColorStop(0, '#381400bb')
+    sh.addColorStop(0.56, '#421c0059')
+    sh.addColorStop(1, '#48210000')
+    c.save()
+    c.translate(2, size * 0.262)
+    c.scale(1, 0.37)
+    rect(-size, -size, size * 2, size * 2, 0, sh)
+    c.restore()
+    const z = row < 2 ? 192 : row >= 8 ? 160 : 192
+    c.drawImage(
+      row >= 8 ? extra : sprites,
+      z * k,
+      z * (row >= 8 ? row - 8 : row),
+      z,
+      z,
+      -size / 2,
+      -size / 2,
+      size,
+      size,
+    )
+    c.restore()
+  }
+  function mark(x, y, r) {
+    c.save()
+    c.translate(x, y)
+    c.rotate(time * 0.65)
+    for (let i = 0; i < 4; i++) {
+      c.rotate(pi / 2)
+      c.beginPath()
+      c.arc(0, 0, r, -0.48, 0.48)
+      c.strokeStyle = '#fc7912'
+      c.lineWidth = 3.8
+      c.stroke()
+      c.strokeStyle = '#ffef83'
+      c.lineWidth = 1.65
+      c.stroke()
+      poly(
+        [
+          [r - 3, 0],
+          [r + 5, -3],
+          [r + 5, 3],
+        ],
+        '#ffda43',
+      )
+    }
+    c.restore()
+  }
+  function enemy(e, b) {
+    const { target, aim, frost } = b
+    let size = e.boss ? 119 : e.big ? 98 : e.kind === 'runner' ? 54 : e.kind === 'guard' ? 74 : 65,
+      mode = e.dead ? 2 : e.y >= 424 ? 1 : 0
+    const recoil = Math.max(0, e.hit / 0.21)
+    const k = e.dead ? e.dead / 0.44 : mode === 1 ? Math.min(1, (0.95 - e.attack) / 0.43) : e.phase % 1
+    c.save()
+    if (e.dead) c.globalAlpha = 1 - k
+    if (!aim && target === e && !e.dead) mark(e.x, e.y, size * 0.43)
+    if (!e.dead) {
+      if (e.kind === 'guard' || e.armor > 0) rect(e.x - 22, e.y - 22, 44, 44, 22, '#69bafa33', '#d0fbff', 1.6)
+      if (e.burn > 0 || e.venom > 0 || e.chill > 0 || e.stun > 0 || (b.special > 0 && b.h === 4))
+        rect(e.x - 19, e.y + 10, 38, 9, 5, e.burn > 0 ? '#ff6611' : e.chill > 0 ? '#3af' : '#7dff4c')
+    }
+    sprite(
+      (e.big ? 5 : 2) + mode,
+      Math.min(23, Math.floor(k * 24)),
+      e.x,
+      e.y - 3 * Math.sin(recoil * pi),
+      size,
+      e.dead ? 1 - 0.45 * k : 1,
+    )
+    if ((frost > 0 || e.freeze > 0 || (b.special > 0 && b.h === 1)) && !e.dead)
+      poly(
+        [
+          [-17, 9],
+          [-15, -12],
+          [0, -23],
+          [15, -9],
+          [18, 10],
+          [0, 18],
+        ].map(([x, y]) => [x + e.x, y + e.y]),
+        '#68dcff88',
+        '#bbfaff',
+        1,
+      )
+    if (e.y > 58 && !e.dead && (e.hp < e.max || e.big)) {
+      if (e.boss) words(e.boss, e.x, Math.max(60, e.y - 60), 13, gold)
+      let w = e.big ? 46 : 27,
+        y = e.y - size * 0.401
+      rect(e.x - w / 2, y, w, 4.5, 2, '#300e12', '#ffeb95', 0.55)
+      rect(
+        e.x - w / 2 + 0.7,
+        y + 0.65,
+        ((w - 1.4) * e.hp) / e.max,
+        3,
+        1,
+        grad(y, 4, '#ffbd72', '#ff312e', '#cd0e1a'),
+      )
+    }
+    c.restore()
+  }
+  function knife(x, y, a, trail = true) {
+    c.save()
+    c.translate(x, y)
+    c.rotate(a)
+    if (trail) {
+      const col = rapid > 0 ? '#ff991c' : '#16ebff'
+      c.globalCompositeOperation = 'lighter'
+      poly(
+        [
+          [-3, 1],
+          [0, 55],
+          [3, 1],
+        ],
+        grad(1, 55, col, '#ffffff00'),
+      )
+      poly(
+        [
+          [-1.3, 3],
+          [0, 45],
+          [1.3, 3],
+        ],
+        grad(3, 42, 'white', '#ffffff00'),
+      )
+      c.globalCompositeOperation = 'source-over'
+    }
+    rect(-1.6, 1, 3.2, 8, 1, '#493129', '#100f16')
+    rect(-3.3, 1, 6.6, 2, 1, gold, '#552500', 0.6)
+    poly(
+      [
+        [0, -14],
+        [3.7, -2],
+        [2, 1],
+        [-2, 1],
+        [-3.7, -2],
+      ],
+      '#eafcff',
+      '#20334a',
+      1,
+    )
+    poly(
+      [
+        [0, -13],
+        [3.3, -2],
+        [0, 1],
+      ],
+      '#506785',
+    )
+    rect(-2, 7, 4, 3, 1, gold, '#45220c', 0.6)
+    c.restore()
+  }
+  function drawFx(f) {
+    const { x, y, t } = f
+    c.save()
+    c.translate(x, y)
+    c.globalAlpha = Math.max(0, 1 - t * 2)
+    if (f.type === 'arc' || f.type === 'bolt') {
+      let pts = Array.from({ length: 12 }, (_, i) => [
+        Math.sin(i * 43 + x) * 7 + (i * ((f.endX ?? x) - x)) / 11,
+        (i * ((f.endY ?? 0) - y)) / 11,
+      ])
+      line(pts, '#8276ff', 9)
+      line(pts, 'white', 3)
+    } else {
+      if (t < 0.19)
+        for (let i = 0; i < 8; i++) {
+          c.rotate(pi / 4)
+          poly(
+            [
+              [0, 0],
+              [12 * t, -2],
+              [i % 2 ? 17 : 8 + t * 90, 0],
+              [2, 2],
+            ],
+            '#fffccd',
+            '#ffad17',
+            0.7,
+          )
+        }
+      words(f.n, 6, -13 - 56 * t, f.crit ? 19 : 14, f.crit ? gold : f.type === 'wall' ? '#ff7556' : white)
+    }
+    c.restore()
+  }
+  function frame(x, y, w, h, r, fill) {
+    rect(x - 1, y, w + 2, h + 3, r, '#562e16', '#49260f', 1)
+    rect(x, y, w, h, r, grad(y, h, '#fff9bc', '#fcaa28', '#ffe68b', '#b56512'))
+    rect(x + 2, y + 2, w - 4, h - 4, r - 2, fill, '#7c421e', 1)
+  }
+  function badge(i, b, names) {
+    const cd = b.cd,
+      skillTime = [9, 13, 11, b.p.cooldown]
+    c.save()
+    c.translate(57 + i * 82, 574)
+    const cols = [
+      ['#ff962e', '#bd2633', '#73182b'],
+      ['#68f5ff', '#008ee7', '#10318a'],
+      ['#dc94ff', '#9135e5', '#33106f'],
+      ['#ffed7d', '#fa8e1a', '#821241'],
+    ][i]
+    frame(-28, -28, 56, 56, 12, grad(-26, 51, ...cols))
+    poly(
+      [
+        [-23, -16],
+        [-17, -24],
+        [18, -24],
+        [23, -16],
+        [21, -10],
+        [-21, -4],
+      ],
+      '#ffffff23',
+    )
+    c.save()
+    c.shadowColor = 'white'
+    c.shadowBlur = 8
+    if (!i) {
+      for (let j = -1; j <= 1; j++) {
+        c.save()
+        c.translate(j * 10, 1 + Math.abs(j) * 3)
+        c.scale(1.35, 1.35)
+        knife(0, 0, j * 0.44, false)
+        c.restore()
+      }
+    }
+    if (i === 1)
+      for (let j = 0; j < 6; j++) {
+        c.rotate(pi / 3)
+        line(
+          [
+            [0, 0],
+            [0, -19],
+          ],
+          'white',
+          2.7,
+        )
+        line(
+          [
+            [-6, -15],
+            [0, -10],
+            [6, -15],
+          ],
+          '#eaffff',
+          2,
+        )
+      }
+    if (i === 2)
+      poly(
+        [
+          [9, -21],
+          [-14, 3],
+          [-2, 3],
+          [-10, 21],
+          [15, -6],
+          [3, -5],
+        ],
+        '#ffed8a',
+        'white',
+        2,
+      )
+    c.restore()
+    if (i === 3) {
+      hero(b.h, 0, 0, 0, 62, 1)
+      if (b.charge < 100) words(Math.floor(b.charge) + '%', 0, 7, 15)
+    }
+    if (cd[i] > 0) {
+      c.fillStyle = '#120f37b8'
+      c.beginPath()
+      c.moveTo(0, 0)
+      c.arc(0, 0, 25, -pi / 2, -pi / 2 + (2 * pi * cd[i]) / skillTime[i])
+      c.fill()
+      words(Math.ceil(cd[i]), 0, 0, 21)
+    }
+    words(names[i], 0, 36, 12)
+    c.restore()
+  }
+  function weapon(w, x, y, a, spin = 0) {
+    if (!w) return knife(x, y, a)
+    c.save()
+    c.translate(x, y)
+    c.rotate(a)
+    poly(
+      [
+        [-6, 0],
+        [0, 65],
+        [6, 0],
+      ],
+      grad(0, 65, w === 1 ? '#ff9803' : '#9bfbff', '#ffffff00'),
+    )
+    if (w === 1) {
+      c.rotate(spin)
+      rect(-2, -10, 4, 24, 2, '#a6461c', '#46253b')
+      for (let j of [-1, 1]) {
+        c.save()
+        c.scale(j, 1)
+        poly(
+          [
+            [0, -9],
+            [12, -15],
+            [15, -7],
+            [13, 3],
+            [0, -3],
+          ],
+          '#afecff',
+          '#362038',
+          1.6,
+        )
+        poly(
+          [
+            [0, -9],
+            [10, -12],
+            [11, -2],
+            [0, -4],
+          ],
+          '#406699',
+          gold,
+          1,
+        )
+        c.restore()
+      }
+      rect(-3, -10, 6, 7, 3, gold)
+    } else {
+      poly(
+        [
+          [-33, 8],
+          [-20, -3],
+          [0, -9],
+          [20, -3],
+          [33, 8],
+          [15, 1],
+          [0, -1],
+          [-15, 1],
+        ],
+        '#28deff',
+        white,
+        1.4,
+      )
+      poly(
+        [
+          [0, -22],
+          [4, 0],
+          [0, 5],
+          [-4, 0],
+        ],
+        white,
+        '#235996',
+        1,
+      )
+      rect(-1.5, 0, 3, 13, 1, '#39365b')
+      rect(-8, 1, 16, 3, 1, gold, '#763716')
+    }
+    c.restore()
+  }
+  function terrain(ch) {
+    if (!ch) return c.drawImage(bg, 0, 0, 360, 640)
+    const w = maps.width / 2,
+      h = maps.height / 2
+    c.drawImage(maps, ((ch - 1) % 2) * w + 2, Math.floor((ch - 1) / 2) * h + 2, w - 4, h - 4, 0, 0, 360, 640)
+  }
+  function icon(h, w) {
+    const tmp = document.createElement('canvas')
+    tmp.width = tmp.height = 156
+    const ctx = tmp.getContext('2d')
+    if (h != null) {
+      const z = h ? 160 : 192
+      ctx.drawImage(h ? extra : sprites, 0, (h ? 2 * h - 1 : 1) * z, z, z, -27, -28, 210, 210)
+    } else {
+      c.save()
+      c.translate(39, 39)
+      c.scale(w === 2 ? 1 : 1.5, w === 2 ? 1 : 1.5)
+      weapon(w, 0, 0, 0.65)
+      c.restore()
+      ctx.drawImage(c.canvas, 0, 0, 156, 156, 0, 0, 156, 156)
+      c.clearRect(0, 0, 78, 78)
+    }
+    return tmp.toDataURL()
+  }
+  function draw(b) {
+    time = b.time
+    rapid = b.rapid
+    terrain(b.chapter)
+    if (b.frost > 0 || (b.special > 0 && b.h === 1)) rect(0, 0, 360, 490, 0, '#20cfff40')
+    if (b.special > 0 && b.h === 5) {
+      c.save()
+      c.translate(180, 206)
+      c.rotate(time * 4)
+      for (let i = 0; i < 6; i++) {
+        c.rotate(pi / 3)
+        poly(
+          [
+            [0, 0],
+            [34, -70],
+            [85, -51],
+            [41, -51],
+          ],
+          '#7629cb9a',
+        )
+      }
+      rect(-30, -30, 60, 60, 30, '#160921', '#ffa6ff', 3)
+      c.restore()
+    }
+    for (const e of [...b.foes].sort((a, z) => a.y - z.y)) enemy(e, b)
+    for (const p of b.shots) {
+      c.save()
+      c.translate(p.x, p.y)
+      if (p.fragment) c.scale(0.65, 0.65)
+      weapon(b.w, 0, 0, Math.atan2(p.dx, -p.dy), p.age * 15)
+      c.restore()
+    }
+    const k = Math.floor((b.cast || (time * 0.6) % 1) * 24)
+    for (const x of b.special > 0 && b.h === 3 ? [97, 263, 180] : [180]) {
+      c.globalAlpha = x === 180 ? 1 : 0.65
+      hero(b.h, b.cast ? 0 : 1, x, 455, 84, k, b.facing)
+    }
+    if (b.aim) {
+      line(
+        [
+          [180, 447],
+          [b.aim.x, b.aim.y],
+        ],
+        '#fffc',
+        1.5,
+      )
+      mark(b.aim.x, b.aim.y, 14)
+    }
+    const names = ['疾射', '冰封', '落雷', R.heroes[b.h][3]]
+    for (const f of b.fx) {
+      if (f.type === 'skill') words(names[f.i], 180, 396 - f.t * 70, 21, gold)
+      else if (f.type === 'boom') {
+        const r = f.r * (0.4 + f.t * 1.4)
+        rect(f.x - r, f.y - r, 2 * r, 2 * r, r, '#ff9b141a', '#ffdc6599', 3)
+      } else if (f.type !== 'throw') drawFx(f)
+    }
+    rect(0, 0, 360, 76, 0, grad(0, 76, '#0e183bd9', '#0e183b00'))
+    words('第 ' + b.stage + ' 关', 180, 17, 16)
+    words('◆ ' + b.coins, 45, 24, 15, gold)
+    frame(99, 30, 162, 14, 6, '#1c243d')
+    rect(102, 33, (156 * b.kills) / b.limit, 8, 4, '#72dc58')
+    words(b.kills + ' / ' + b.limit, 180, 37, 11)
+    rect(0, 486, 360, 154, 0, grad(486, 154, '#18193600', '#1d1a30e0', '#131427'))
+    frame(59, 503, 242, 19, 8, '#341c2c')
+    rect(62, 506, (236 * b.life) / b.p.hp, 13, 6, grad(506, 13, '#ffa979', '#ef3438', '#ae182c'))
+    words('防线  ' + b.life + ' / ' + b.p.hp, 180, 512, 12)
+    for (let i = 0; i < 4; i++) badge(i, b, names)
+    if (b.stage === 1 && time < 4) words('自动攻击 · 按住拖动瞄准', 180, 350, 14)
+  }
+  return { icon, terrain, draw }
+}

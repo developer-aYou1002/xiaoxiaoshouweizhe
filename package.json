@@ -6,9 +6,9 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "node 打包.cjs",
+    "build": "node 打包.cjs && node build.cjs",
     "test": "node --test tests/*.test.cjs",
-    "render": "node 渲染.cjs"
+    "render": "node 渲染.cjs && node 守卫渲染.cjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

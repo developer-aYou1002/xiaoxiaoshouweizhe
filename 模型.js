@@ -1,5 +1,5 @@
 // 右手系，角色面向正 Z。骨骼分组共享模型和材质，所有帧用同一正交相机。
-window.bake=()=>{
+window.bake=(style=0)=>{
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-2,2,2,-2,.1,40)
 cam.position.set(0,5,10);cam.lookAt(0,1.25,0)
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
@@ -163,6 +163,7 @@ function model(hero,big){
  loft(blade,0xd2faff,[[.08,.045,.038],[.245,.124,.046],[.59,0,0]])
  part(blade,gold,[0,.146,0],[.16,.039,.062])
  hood(head)
+ if(style)window.dress(style,{head,part,loft,pipe,gold,bone,cone,root})
  part(body,0xf8270e,[0,.624,0],[.659,.221,.599])
  part(body,hide,[-.427,.03,-.302],[.196,.19,.15])
  part(body,gold,[-.427,.02,-.45],[.054,.048,.025])
@@ -222,9 +223,9 @@ function model(hero,big){
  }
  }
 }
-const sheet=document.createElement('canvas');sheet.width=384*24;sheet.height=384*8
+const sheet=document.createElement('canvas');sheet.width=384*24;sheet.height=384*(style?2:8)
 const ctx=sheet.getContext('2d')
-for(let type=0;type<3;type++){
+for(let type=0;type<(style?1:3);type++){
  const n=scene.children.length,pose=model(type===0,type===2)
  for(let m=0;m<(type?3:2);m++){
  for(let i=0;i<24;i++){

@@ -1,0 +1,324 @@
+const R = require('./campaign'),
+  B = require('./battle')
+const $ = (q) => document.querySelector(q),
+  canvas = $('canvas'),
+  ui = $('article')
+let s,
+  view,
+  b,
+  paused = false,
+  audio,
+  storage
+function warn(message) {
+  $('aside').textContent = message
+}
+function save() {
+  if (!storage) return
+  try {
+    R.save(s, storage)
+  } catch (err) {
+    warn('未保存 · ' + err.message)
+    storage = null
+  }
+}
+function tone(f) {
+  if (s.muted || !window.AudioContext) return
+  audio ??= new AudioContext()
+  const o = audio.createOscillator(),
+    g = audio.createGain()
+  o.frequency.value = f
+  o.connect(g)
+  g.connect(audio.destination)
+  g.gain.setValueAtTime(0.055, audio.currentTime)
+  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.16)
+  o.start()
+  o.stop(audio.currentTime + 0.17)
+}
+const heroes = [],
+  arms = []
+const img = (src) => '<img alt="" src="' + src + '">'
+const btn = (action, body, cls = '', disabled = false) =>
+  `<button data-do="${action}" class="${cls}" ${disabled ? 'disabled' : ''}>${body}</button>`
+const sound = () => btn('sound', s.muted ? '音效关' : '音效开', 'small')
+const coins = () => `<strong>◆ ${s.gold}</strong>`
+const stats = () => {
+  const p = B.stats(s)
+  return `<div class="stats">攻击 ${p.dmg} × ${p.count}　每秒 ${(1 / p.interval).toFixed(1)} 轮　暴击 ${Math.round(Math.min(1, p.crit) * 100)}%<br>防线 ${p.hp}　暴伤 ${Math.round(p.burst * 100)}%${p.advanced ? '　武器已觉醒' : ''}</div>`
+}
+function panel(title, body, footer = btn('camp', '返回营地', 'main')) {
+  ui.className = 'dim'
+  ui.innerHTML = `<section><header>${title} ${coins()}</header><div class="list">${body}</div>${footer}</section>`
+}
+function camp() {
+  b = null
+  paused = false
+  view.terrain(R.chapter(s))
+  if (s.pending) return reward()
+  if (s.cleared === 100)
+    return panel(
+      '王庭已破',
+      `<h2>第 ${s.round} 周目通关</h2><p>五章百关已全部守住。开启下一周目，敌人生命提高，保留金币、全部解锁和永久强化。</p>${stats()}`,
+      btn('next', '开启下一周目', 'main'),
+    )
+  const info = B.stageInfo(s.cleared + 1)
+  ui.className = 'home'
+  ui.innerHTML = `<nav>${coins()}${sound()}</nav>
+ <div class="banner"><small>✦　 第 ${s.round} 周目　 ✦</small><h1>小小守卫者</h1></div>
+ <div class="base">
+ ${btn('map', `第 ${info.chapter + 1} 章　${info.title}　${info.local} / 20　›`, 'map')}
+ <div class="pair">${btn('hero', img(heroes[s.hero]) + R.heroes[s.hero][0] + ' ›')}${btn('weapon', img(arms[s.weapon]) + R.weapons[s.weapon][0] + (s.locked ? ' · 已定' : ' ›'))}</div>
+ ${stats()}
+ <div class="pair">${btn('upgrade', '永久强化')}${btn('cards', '本章强化 · ' + Object.values(s.cards).reduce((a, v) => a + v, 0))}</div>
+ ${btn('start', `挑战第 ${info.n} 关${info.boss ? ' · ' + info.boss : '　▶'}`, 'main')}
+ <small>${s.locked ? '本章武器已锁定 · 失败保留强化' : '出战后本章锁定武器 · 可随时回营换人'}</small>
+ </div>`
+}
+function map() {
+  panel(
+    '远征路线',
+    R.chapters
+      .map(
+        (name, i) =>
+          `<div class="row"><b>${name}　${20 * i + 1}–${20 * i + 20} 关</b><em>${s.cleared >= 20 * i + 20 ? '已通关' : R.chapter(s) === i ? '当前章节' : '未解锁'}</em><small>${R.bosses[i]} · ${['冲锋', '震地', '寒甲', '再生', '狂暴'][i]}　${['解锁战斧', '解锁宝剑', '武器觉醒', '解锁王庭', '开启新周目'][i]}</small></div>`,
+      )
+      .join('') + '<p>每章 20 关。章末选永久专精，进入新章重选武器，重新积累章内强化。</p>',
+  )
+}
+function roster(type) {
+  const hero = type === 'hero',
+    items = hero ? R.heroes : R.weapons
+  panel(
+    hero ? '选择守卫' : '选择兵器',
+    items
+      .map(([name, n, desc, skill, effect], i) => {
+        const active = i === s[type],
+          locked = !R.unlocked(s, items, i)
+        return btn(
+          type + '-' + i,
+          `${img((hero ? heroes : arms)[i])}<em>${active ? '出战中' : locked ? n + ' 关后' : !hero && s.locked ? '下章可换' : '选择'}</em><b>${name}</b><small>${desc}</small>${hero ? `<small><b>${skill}</b> · ${effect}</small>` : ''}`,
+          'row ' + (active ? 'selected' : ''),
+          active || locked || (!hero && s.locked),
+        )
+      })
+      .join(''),
+  )
+}
+function upgrades() {
+  const top = ui.querySelector('.list')?.scrollTop || 0
+  panel(
+    '永久强化',
+    stats() +
+      '<p>' +
+      R.heroes[s.hero][0] +
+      '　/　' +
+      R.weapons[s.weapon][0] +
+      '</p>' +
+      Object.entries(R.upgrades)
+        .map(([id, [name, desc, max]]) => {
+          const v = R.level(s, id),
+            cost = R.price(s, id)
+          return btn(
+            'buy-' + id,
+            `<em>${v === max ? '已满级' : '◆ ' + cost + ' ＋'}</em>${name}　${v}/${max}<small>${desc}</small>`,
+            'row',
+            v === max || s.gold < cost,
+          )
+        })
+        .join(''),
+  )
+  ui.querySelector('.list').scrollTop = top
+}
+function cards() {
+  panel(
+    '强化一览',
+    stats() +
+      '<p>永久专精</p>' +
+      R.master.map((desc, i) => `<div>${desc} × ${s.master[i]}</div>`).join('') +
+      '<p>本章武器强化</p>' +
+      (Object.entries(s.cards)
+        .map(
+          ([id, n]) =>
+            `<div class="row">${R.cards[id][s.weapon]} × ${n}<small>${R.cards[id][3]}</small></div>`,
+        )
+        .join('') || '通过下一关即可选择强化'),
+  )
+}
+function reward() {
+  const p = s.pending,
+    end = s.cleared % 20 === 0
+  const unlock =
+    s.round === 1
+      ? [...R.heroes, ...R.weapons, ['武器觉醒', 60]].filter((a) => a[1] === s.cleared).map((a) => a[0])
+      : []
+  panel(
+    '第 ' + s.cleared + ' 关胜利',
+    `<p>获得 ◆ ${p.coins}${unlock.length ? '　解锁 ' + unlock.join('、') : ''}</p><h2>${end ? '永久专精' : R.weapons[s.weapon][0] + '强化'} · 三选一</h2>` +
+      p.options
+        .map((id, i) => {
+          const a = R.cards[id]
+          return btn(
+            'pick-' + i,
+            end
+              ? R.master[id]
+              : `<em>${['普通', '稀有', '史诗'][a[4]]} · Lv.${(s.cards[id] || 0) + 1}</em>${a[s.weapon]}<small>${a[3]}</small>`,
+            'row card grade' + (end ? 2 : a[4]),
+          )
+        })
+        .join('') +
+      (end ? '<p>本章完成，清空章内强化。永久专精跨章生效。</p>' : ''),
+    end ? '' : btn('reroll', '刷新 · 剩余 ' + p.left + ' 次', '', !p.left),
+  )
+}
+function hud() {
+  ui.className = 'fight'
+  ui.innerHTML =
+    btn('pause', 'Ⅱ', 'pause') +
+    btn('auto', s.auto ? '绝技自动' : '绝技手动', 'auto') +
+    ['疾射', '冰封', '落雷', R.heroes[b.h][3]]
+      .map((name, i) => btn('skill-' + i, name, 'skill s' + i))
+      .join('')
+}
+let raf,
+  last = 0,
+  delta = 0
+function pause() {
+  cancelAnimationFrame(raf)
+  paused = true
+  b.aim = null
+  panel(
+    '战斗暂停',
+    `<h2>第 ${b.stage} 关 · ${b.title}</h2>${stats()}<p>松手自动攻击，按住拖动瞄准。</p><p>疾射提高攻速，冰封阻止敌人行动，落雷轰击最多七名敌人。</p><p>${R.heroes[b.h][3]} · ${R.heroes[b.h][4]}。击杀或等待可充能，满能且冷却结束后可释放。</p>${sound()}`,
+    btn('camp', '回营 · 放弃本场收益') + btn('resume', '继续战斗', 'main'),
+  )
+}
+function frame(now) {
+  if (!b || paused) return
+  delta += Math.min(0.1, (now - last) / 1000)
+  last = now
+  const kills = b.kills
+  while (delta >= 1 / 120) {
+    B.step(b, 1 / 120)
+    delta -= 1 / 120
+  }
+  view.draw(b)
+  if (b.kills > kills) tone(470)
+  if (b.state === 'play') return (raf = requestAnimationFrame(frame))
+  const n = R.settle(s, b)
+  save()
+  if (s.pending) {
+    tone(880)
+    camp()
+  } else {
+    tone(165)
+    panel(
+      '防线失守',
+      `<h2>第 ${b.stage} 关</h2><p>击败 ${b.kills} 名敌人 · 获得 ◆ ${n}</p><p>本章强化已保留。回营后可提升永久属性，继续挑战这一关。</p>`,
+      btn('camp', '返回营地') + btn('upgrade', '永久强化') + btn('start', '原关重试', 'main'),
+    )
+    b = null
+  }
+}
+function resume() {
+  paused = false
+  last = performance.now()
+  delta = 0
+  hud()
+  raf = requestAnimationFrame(frame)
+}
+ui.onclick = (e) => {
+  const button = e.target.closest('button')
+  if (!button) return
+  const [cmd, key] = button.dataset.do.split('-'),
+    i = Number(key)
+  if (cmd === 'sound') {
+    s.muted = !s.muted
+    save()
+    button.textContent = s.muted ? '音效关' : '音效开'
+    tone(650)
+    return
+  }
+  tone(340)
+  switch (cmd) {
+    case 'camp':
+      return camp()
+    case 'map':
+      return map()
+    case 'upgrade':
+      return upgrades()
+    case 'cards':
+      return cards()
+    case 'hero':
+    case 'weapon':
+      if (!key) return roster(cmd)
+      if (R.select(s, cmd === 'hero' ? i : s.hero, cmd === 'weapon' ? i : s.weapon)) save()
+      return camp()
+    case 'buy':
+      if (R.buy(s, key)) save()
+      return upgrades()
+    case 'start':
+      b = B.battle(s)
+      save()
+      return resume()
+    case 'pause':
+      return pause()
+    case 'resume':
+      return resume()
+    case 'skill':
+      if (B.trigger(b, i)) tone(750)
+      return
+    case 'auto':
+      s.auto = b.auto = !s.auto
+      save()
+      return hud()
+    case 'reroll':
+      if (R.reroll(s)) save()
+      return reward()
+    case 'pick':
+      if (R.choose(s, s.pending.options[i])) save()
+      return camp()
+    case 'next':
+      if (R.nextRound(s)) save()
+      return camp()
+  }
+}
+function aim(e) {
+  if (!b || paused || !canvas.hasPointerCapture(e.pointerId)) return
+  const r = canvas.getBoundingClientRect()
+  b.aim = {
+    x: Math.max(0, Math.min(360, ((e.clientX - r.left) * 360) / r.width)),
+    y: Math.max(0, Math.min(446, ((e.clientY - r.top) * 640) / r.height)),
+  }
+}
+canvas.onpointerdown = (e) => {
+  canvas.setPointerCapture(e.pointerId)
+  aim(e)
+}
+canvas.onpointermove = aim
+canvas.onlostpointercapture = () => {
+  if (b) b.aim = null
+}
+document.onvisibilitychange = () => {
+  if (document.hidden && b && !paused) pause()
+}
+async function init() {
+  try {
+    storage = localStorage
+    s = R.load(storage)
+  } catch {
+    warn('存储不可用 · 仅本次有效')
+    s = R.fresh()
+  }
+  const images = await Promise.all(
+    assets.map(async (url) => {
+      const i = new Image()
+      i.src = url
+      await i.decode()
+      return i
+    }),
+  )
+  view = require('./render')(canvas.getContext('2d'), images)
+  R.heroes.forEach((_, i) => heroes.push(view.icon(i)))
+  R.weapons.forEach((_, i) => arms.push(view.icon(null, i)))
+  camp()
+}
+init()
