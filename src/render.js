@@ -519,6 +519,28 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       )
       words(boss.boss + '  ' + Math.ceil((100 * boss.hp) / boss.max) + '%', 180, 62, 12)
     }
+    const wave = b.waves[0]
+    if (wave && wave.count > 1 && wave.time - b.time <= 2) {
+      frame(70, 51, 220, 22, 9, '#592030')
+      words('突袭 ' + Math.ceil(wave.time - b.time) + ' 秒 · 集火红标，冰封延缓', 180, 62, 12, '#ffe6a4')
+    }
+    for (const e of b.foes) {
+      if (e.dead || !(e.siege > 0)) continue
+      const y = e.y - (e.big ? 68 : 53)
+      const x = Math.max(29, Math.min(331, e.x))
+      const frozen = b.frost > 0 || e.freeze > 0 || e.stun > 0 || (b.special > 0 && [1, 4, 5].includes(b.h))
+      const color = frozen ? '#15598e' : '#a51331'
+      rect(x - 26, y - 9, 52, 18, 8, color, '#ffdf91', 1.4)
+      poly(
+        [
+          [x - 5, y + 8],
+          [x + 5, y + 8],
+          [e.x, y + 14],
+        ],
+        color,
+      )
+      words((frozen ? '停 ' : '攻 ') + (Math.ceil(e.siege * 10) / 10).toFixed(1), x, y, 12, white, 2)
+    }
     if (b.special > 0) words(names[3] + '  ' + Math.ceil(b.special) + ' 秒', 293, 477, 12, gold)
     rect(0, 486, 360, 154, 0, grad(486, 154, '#18193600', '#1d1a30e0', '#131427'))
     frame(59, 503, 242, 19, 8, '#341c2c')

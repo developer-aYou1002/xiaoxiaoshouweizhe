@@ -668,9 +668,31 @@ aside:not(:empty) {
     }
   });
 
+  // src/waves.js
+  var require_waves = __commonJS({
+    "src/waves.js"(exports, module) {
+      function waves(info) {
+        const { n, limit, duration, local, boss } = info;
+        const groups = [];
+        const step = duration / (limit - 6);
+        const size = Math.min(9, 4 + Math.floor(n / 8) + (local % 5 === 0 ? 1 : 0));
+        const starts = new Set([0.25, 0.55, 0.82].map((ratio) => 6 + Math.floor((limit - 6) * ratio)));
+        for (let id = 6; id < limit; ) {
+          const count = starts.has(id) ? Math.min(size, limit - id - (boss ? 1 : 0)) : 1;
+          const time = (id - 5 + Math.floor(count / 2)) * step;
+          groups.push({ time, count });
+          id += count;
+        }
+        return groups;
+      }
+      module.exports = waves;
+    }
+  });
+
   // src/battle.js
   var require_battle = __commonJS({
     "src/battle.js"(exports, module) {
+      var waves = require_waves();
       var R2 = require_campaign();
       var { sin, cos, min, max, PI, hypot } = Math;
       var distance = (a, b2) => hypot(a.x - b2.x, a.y - b2.y);
@@ -704,6 +726,12 @@ aside:not(:empty) {
           duration: 32 + local % 5 + chapter + (local === 20 ? 2 : 0)
         };
       }
+      function enemyScale(info, round) {
+        const stage = info.n - 1, level = info.local - 1;
+        const campaign = (1 + 0.16 * stage + (stage ? 0.3 : 0) + min(1.2, stage * 0.25)) * (1 + 0.041 * stage);
+        const chapter = (1 + 0.045 * level) * (1 + 0.035 * level);
+        return campaign * chapter * (1 + 0.55 * (round - 1));
+      }
       function battle(s2, rng = Math.random) {
         const ticket = R2.begin(s2);
         if (!ticket) return null;
@@ -723,6 +751,7 @@ aside:not(:empty) {
           coins: 0,
           kills: 0,
           spawned: 0,
+          waves: waves(info),
           shots: [],
           foes: [],
           fx: [],
@@ -737,20 +766,22 @@ aside:not(:empty) {
           special: 0,
           charge: 0,
           pulse: 0,
-          scale: (1 + 0.041 * (ticket.stage - 1)) * (1 + 0.035 * (info.local - 1)) * (1 + 0.55 * (s2.round - 1))
+          scale: enemyScale(info, s2.round),
+          siegeHits: 0,
+          siegeDamage: 185 + info.chapter * 44 + (info.local % 5 === 0 ? 45 : 0)
         };
         for (let i = 0; i < 6; i++) spawn(b2, 54 + Math.floor(i / 3) * 54);
         return b2;
       }
-      function spawn(b2, y) {
+      function spawn(b2, y, lane) {
         const id = b2.spawned++, boss = id === b2.limit - 1 ? b2.boss : null;
         const big = !!boss || id % 12 === 7;
         const kind = big ? "elite" : ["normal", "runner", "normal", "guard", "normal", "runner", "normal"][(id + b2.stage) % 7];
-        const x = y > 0 ? [72, 180, 287, 115, 226, 321][id] : 40 + (id * 101 + b2.stage * 37) % 280;
+        const x = lane ?? (y > 0 ? [72, 180, 287, 115, 226, 321][id] : 40 + (id * 101 + b2.stage * 37) % 280);
         const hp = Math.ceil(
-          b2.scale * (boss ? 2450 : big ? 426 : kind === "guard" ? 187 : kind === "runner" ? 94 : 127)
+          b2.scale * (boss ? 1550 : big ? 426 : kind === "guard" ? 187 : kind === "runner" ? 94 : 127)
         );
-        b2.foes.push({
+        const enemy = {
           id,
           x,
           base: x,
@@ -763,7 +794,7 @@ aside:not(:empty) {
           phase: b2.rng(),
           hit: 0,
           dead: 0,
-          speed: (boss ? 25 : big ? 24 : kind === "runner" ? 47 : 30) + b2.chapter * 1.2,
+          speed: (boss ? 34 : big ? 32 : kind === "runner" ? 68 : 39) + b2.chapter * 2,
           attack: 0,
           freeze: 0,
           chill: 0,
@@ -771,8 +802,11 @@ aside:not(:empty) {
           venom: 0,
           dot: 0,
           stun: 0,
-          next: boss ? b2.time + 1.55 : Infinity
-        });
+          next: boss ? b2.time + 1.55 : Infinity,
+          siege: 0
+        };
+        b2.foes.push(enemy);
+        return enemy;
       }
       function fx(b2, type, e, extra = {}) {
         if (b2.fx.length < 210) b2.fx.push({ type, x: e.x, y: e.y, t: 0, ...extra });
@@ -866,6 +900,13 @@ aside:not(:empty) {
           return;
         }
         if (b2.frost > 0 || e.freeze > 0 || e.stun > 0 || b2.special > 0 && (b2.h === 1 || b2.h === 4)) return;
+        if (e.siege > 0 && (e.siege -= dt) <= 0) {
+          b2.siegeHits++;
+          const n = b2.siegeDamage;
+          b2.life = max(0, b2.life - n);
+          fx(b2, "arc", e, { endX: e.x, endY: 451 });
+          fx(b2, "wall", { x: e.x, y: 451 }, { n });
+        }
         if (e.next <= b2.time) {
           e.next = b2.time + 4;
           if (b2.chapter === 0) e.y = min(424, e.y + 40);
@@ -991,10 +1032,28 @@ aside:not(:empty) {
           if (p.remaining <= 0) break;
         }
       }
+      function deployWave(b2) {
+        const wave = b2.waves[0];
+        if (wave && b2.time >= wave.time) {
+          b2.waves.shift();
+          if (wave.count === 1) spawn(b2, -24);
+          else {
+            for (let i = 0; i < wave.count; i++) {
+              const row = Math.floor(i / 5);
+              const count = Math.min(5, wave.count - row * 5);
+              const enemy = spawn(b2, 113 - row * 57, 180 + (i % 5 - (count - 1) / 2) * 66);
+              if (i === 0 || b2.stage >= 5 && i === 4) {
+                enemy.siege = b2.stage < 3 ? 3.6 : 2.6;
+                enemy.hp = enemy.max = Math.round(enemy.max * 1.6);
+              }
+            }
+          }
+        }
+      }
       function step(b2, dt) {
         if (b2.state !== "play") return;
         b2.time += dt;
-        if (b2.spawned < b2.limit && b2.time >= (b2.spawned - 5) * b2.duration / (b2.limit - 6)) spawn(b2, -24);
+        deployWave(b2);
         skills(b2, dt);
         for (const e of b2.foes) advance(b2, e, dt);
         b2.foes = b2.foes.filter((e) => e.dead < 0.44);
@@ -1539,6 +1598,28 @@ aside:not(:empty) {
             );
             words(boss.boss + "  " + Math.ceil(100 * boss.hp / boss.max) + "%", 180, 62, 12);
           }
+          const wave = b2.waves[0];
+          if (wave && wave.count > 1 && wave.time - b2.time <= 2) {
+            frame2(70, 51, 220, 22, 9, "#592030");
+            words("\u7A81\u88AD " + Math.ceil(wave.time - b2.time) + " \u79D2 \xB7 \u96C6\u706B\u7EA2\u6807\uFF0C\u51B0\u5C01\u5EF6\u7F13", 180, 62, 12, "#ffe6a4");
+          }
+          for (const e of b2.foes) {
+            if (e.dead || !(e.siege > 0)) continue;
+            const y = e.y - (e.big ? 68 : 53);
+            const x = Math.max(29, Math.min(331, e.x));
+            const frozen = b2.frost > 0 || e.freeze > 0 || e.stun > 0 || b2.special > 0 && [1, 4, 5].includes(b2.h);
+            const color = frozen ? "#15598e" : "#a51331";
+            rect(x - 26, y - 9, 52, 18, 8, color, "#ffdf91", 1.4);
+            poly(
+              [
+                [x - 5, y + 8],
+                [x + 5, y + 8],
+                [e.x, y + 14]
+              ],
+              color
+            );
+            words((frozen ? "\u505C " : "\u653B ") + (Math.ceil(e.siege * 10) / 10).toFixed(1), x, y, 12, white, 2);
+          }
           if (b2.special > 0) words(names[3] + "  " + Math.ceil(b2.special) + " \u79D2", 293, 477, 12, gold);
           rect(0, 486, 360, 154, 0, grad(486, 154, "#18193600", "#1d1a30e0", "#131427"));
           frame2(59, 503, 242, 19, 8, "#341c2c");
@@ -1798,7 +1879,7 @@ aside:not(:empty) {
       tone(165);
       panel(
         "\u9632\u7EBF\u5931\u5B88",
-        `<h2>\u7B2C ${b.stage} \u5173</h2><p>\u51FB\u8D25 ${b.kills} \u540D\u654C\u4EBA \xB7 \u83B7\u5F97 \u25C6 ${n}</p><p>\u672C\u7AE0\u5F3A\u5316\u5DF2\u4FDD\u7559\u3002\u56DE\u8425\u540E\u53EF\u63D0\u5347\u6C38\u4E45\u5C5E\u6027\uFF0C\u7EE7\u7EED\u6311\u6218\u8FD9\u4E00\u5173\u3002</p>`,
+        `<h2>\u7B2C ${b.stage} \u5173</h2><p>\u51FB\u8D25 ${b.kills} \u540D\u654C\u4EBA \xB7 \u83B7\u5F97 \u25C6 ${n}</p><p>\u672C\u7AE0\u5F3A\u5316\u5DF2\u4FDD\u7559\u3002${b.siegeHits ? `\u7EA2\u6807\u654C\u4EBA\u653B\u57CE ${b.siegeHits} \u6B21\u3002\u6309\u4F4F\u7784\u51C6\u7EA2\u6807\uFF0C\u51B0\u5C01\u53EF\u6682\u505C\u5012\u8BA1\u65F6\u3002` : "\u56DE\u8425\u540E\u53EF\u63D0\u5347\u6C38\u4E45\u5C5E\u6027\uFF0C\u7EE7\u7EED\u6311\u6218\u8FD9\u4E00\u5173\u3002"}</p>`,
         btn("camp", "\u8FD4\u56DE\u8425\u5730") + btn("upgrade", "\u6C38\u4E45\u5F3A\u5316") + btn("start", "\u539F\u5173\u91CD\u8BD5", "main")
       );
       b = null;

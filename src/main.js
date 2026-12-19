@@ -256,7 +256,7 @@ function frame(now) {
     tone(165)
     panel(
       '防线失守',
-      `<h2>第 ${b.stage} 关</h2><p>击败 ${b.kills} 名敌人 · 获得 ◆ ${n}</p><p>本章强化已保留。回营后可提升永久属性，继续挑战这一关。</p>`,
+      `<h2>第 ${b.stage} 关</h2><p>击败 ${b.kills} 名敌人 · 获得 ◆ ${n}</p><p>本章强化已保留。${b.siegeHits ? `红标敌人攻城 ${b.siegeHits} 次。按住瞄准红标，冰封可暂停倒计时。` : '回营后可提升永久属性，继续挑战这一关。'}</p>`,
       btn('camp', '返回营地') + btn('upgrade', '永久强化') + btn('start', '原关重试', 'main'),
     )
     b = null

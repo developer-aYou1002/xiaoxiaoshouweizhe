@@ -94,3 +94,40 @@ test('五章末波保留首领名称，普通关没有首领', () => {
     }
   }
 })
+test('百关各有三次突袭，关底首领单独登场，总敌人数不变', () => {
+  const waves = require('../src/waves')
+  for (let n = 1; n <= 100; n++) {
+    const info = B.stageInfo(n),
+      groups = waves(info)
+    a.equal(groups.filter((w) => w.count > 1).length, 3)
+    a.equal(
+      groups.reduce((total, w) => total + w.count, 6),
+      info.limit,
+    )
+    a.ok(groups.every((w, i) => w.count > 0 && (!i || w.time > groups[i - 1].time)))
+    if (info.boss) a.equal(groups.at(-1).count, 1)
+  }
+})
+test('冰封暂停攻城，解冻后仅结算一次，提前击杀可阻止攻城', () => {
+  for (const interrupt of [true, false]) {
+    const b = B.battle(R.fresh(), () => 0.4)
+    const t = b.waves.find((w) => w.count > 1).time
+    advance(b, t - 1)
+    b.aim = { x: 359, y: 446 }
+    advance(b, 1.1)
+    const attacker = b.foes.find((e) => e.siege > 0)
+    const remaining = attacker.siege
+    a.ok(B.trigger(b, 1))
+    advance(b, 3)
+    a.equal(attacker.siege, remaining)
+    if (interrupt) {
+      b.aim = attacker
+      B.trigger(b, 0)
+      B.trigger(b, 2)
+      advance(b, 1.4)
+      a.ok(attacker.dead)
+    }
+    advance(b, 4)
+    a.equal(b.siegeHits, interrupt ? 0 : 1)
+  }
+})

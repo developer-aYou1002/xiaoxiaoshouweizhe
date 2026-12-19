@@ -1,3 +1,4 @@
+const waves = require('./waves')
 const R = require('./campaign')
 const { sin, cos, min, max, PI, hypot } = Math
 const distance = (a, b) => hypot(a.x - b.x, a.y - b.y)
@@ -43,6 +44,14 @@ function stageInfo(n) {
     duration: 32 + (local % 5) + chapter + (local === 20 ? 2 : 0),
   }
 }
+// 全局成长对齐永久强化，章内成长随每章选卡重置。前六关逐步增加压力。
+function enemyScale(info, round) {
+  const stage = info.n - 1,
+    level = info.local - 1
+  const campaign = (1 + 0.16 * stage + (stage ? 0.3 : 0) + min(1.2, stage * 0.25)) * (1 + 0.041 * stage)
+  const chapter = (1 + 0.045 * level) * (1 + 0.035 * level)
+  return campaign * chapter * (1 + 0.55 * (round - 1))
+}
 function battle(s, rng = Math.random) {
   const ticket = R.begin(s)
   if (!ticket) return null
@@ -63,6 +72,7 @@ function battle(s, rng = Math.random) {
     coins: 0,
     kills: 0,
     spawned: 0,
+    waves: waves(info),
     shots: [],
     foes: [],
     fx: [],
@@ -77,23 +87,25 @@ function battle(s, rng = Math.random) {
     special: 0,
     charge: 0,
     pulse: 0,
-    scale: (1 + 0.041 * (ticket.stage - 1)) * (1 + 0.035 * (info.local - 1)) * (1 + 0.55 * (s.round - 1)),
+    scale: enemyScale(info, s.round),
+    siegeHits: 0,
+    siegeDamage: 185 + info.chapter * 44 + (info.local % 5 === 0 ? 45 : 0),
   }
   for (let i = 0; i < 6; i++) spawn(b, 54 + Math.floor(i / 3) * 54)
   return b
 }
-function spawn(b, y) {
+function spawn(b, y, lane) {
   const id = b.spawned++,
     boss = id === b.limit - 1 ? b.boss : null
   const big = !!boss || id % 12 === 7
   const kind = big
     ? 'elite'
     : ['normal', 'runner', 'normal', 'guard', 'normal', 'runner', 'normal'][(id + b.stage) % 7]
-  const x = y > 0 ? [72, 180, 287, 115, 226, 321][id] : 40 + ((id * 101 + b.stage * 37) % 280)
+  const x = lane ?? (y > 0 ? [72, 180, 287, 115, 226, 321][id] : 40 + ((id * 101 + b.stage * 37) % 280))
   const hp = Math.ceil(
-    b.scale * (boss ? 2450 : big ? 426 : kind === 'guard' ? 187 : kind === 'runner' ? 94 : 127),
+    b.scale * (boss ? 1550 : big ? 426 : kind === 'guard' ? 187 : kind === 'runner' ? 94 : 127),
   )
-  b.foes.push({
+  const enemy = {
     id,
     x,
     base: x,
@@ -106,7 +118,7 @@ function spawn(b, y) {
     phase: b.rng(),
     hit: 0,
     dead: 0,
-    speed: (boss ? 25 : big ? 24 : kind === 'runner' ? 47 : 30) + b.chapter * 1.2,
+    speed: (boss ? 34 : big ? 32 : kind === 'runner' ? 68 : 39) + b.chapter * 2,
     attack: 0,
     freeze: 0,
     chill: 0,
@@ -115,7 +127,10 @@ function spawn(b, y) {
     dot: 0,
     stun: 0,
     next: boss ? b.time + 1.55 : Infinity,
-  })
+    siege: 0,
+  }
+  b.foes.push(enemy)
+  return enemy
 }
 function fx(b, type, e, extra = {}) {
   if (b.fx.length < 210) b.fx.push({ type, x: e.x, y: e.y, t: 0, ...extra })
@@ -214,6 +229,13 @@ function advance(b, e, dt) {
     return
   }
   if (b.frost > 0 || e.freeze > 0 || e.stun > 0 || (b.special > 0 && (b.h === 1 || b.h === 4))) return
+  if (e.siege > 0 && (e.siege -= dt) <= 0) {
+    b.siegeHits++
+    const n = b.siegeDamage
+    b.life = max(0, b.life - n)
+    fx(b, 'arc', e, { endX: e.x, endY: 451 })
+    fx(b, 'wall', { x: e.x, y: 451 }, { n })
+  }
   if (e.next <= b.time) {
     // 五章首领依次具有冲锋、震地、寒甲、再生、狂暴。
     e.next = b.time + 4
@@ -340,10 +362,28 @@ function travel(b, p, dt) {
     if (p.remaining <= 0) break
   }
 }
+function deployWave(b) {
+  const wave = b.waves[0]
+  if (wave && b.time >= wave.time) {
+    b.waves.shift()
+    if (wave.count === 1) spawn(b, -24)
+    else {
+      for (let i = 0; i < wave.count; i++) {
+        const row = Math.floor(i / 5)
+        const count = Math.min(5, wave.count - row * 5)
+        const enemy = spawn(b, 113 - row * 57, 180 + ((i % 5) - (count - 1) / 2) * 66)
+        if (i === 0 || (b.stage >= 5 && i === 4)) {
+          enemy.siege = b.stage < 3 ? 3.6 : 2.6
+          enemy.hp = enemy.max = Math.round(enemy.max * 1.6)
+        }
+      }
+    }
+  }
+}
 function step(b, dt) {
   if (b.state !== 'play') return
   b.time += dt
-  if (b.spawned < b.limit && b.time >= ((b.spawned - 5) * b.duration) / (b.limit - 6)) spawn(b, -24)
+  deployWave(b)
   skills(b, dt)
   for (const e of b.foes) advance(b, e, dt)
   b.foes = b.foes.filter((e) => e.dead < 0.44)
