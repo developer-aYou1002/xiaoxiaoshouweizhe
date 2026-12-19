@@ -49,6 +49,22 @@ function panel(title, body, footer = btn('camp', '返回营地', 'main')) {
   ui.className = 'dim'
   ui.innerHTML = `<section><header>${title} ${coins()}</header><div class="list">${body}</div>${footer}</section>`
 }
+let idleRequest
+function showGuard() {
+  cancelAnimationFrame(idleRequest)
+  view.lobby(s.hero)
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const start = performance.now()
+  let previous = 0
+  function animate(now) {
+    if (!ui.classList.contains('home')) return
+    const k = Math.floor((Math.max(0, now - start) * 15) / 1000) % 48
+    if (previous !== k) view.lobby(s.hero, k)
+    previous = k
+    idleRequest = requestAnimationFrame(animate)
+  }
+  idleRequest = requestAnimationFrame(animate)
+}
 function camp() {
   b = null
   paused = false
@@ -61,8 +77,8 @@ function camp() {
       btn('next', '开启下一周目', 'main'),
     )
   const info = B.stageInfo(s.cleared + 1)
-  view.lobby(s.hero)
   ui.className = 'home'
+  showGuard()
   const count = Object.values(s.cards).reduce((a, v) => a + v, 0)
   const ready = Object.keys(R.upgrades).some(
     (id) => R.level(s, id) < R.upgrades[id][2] && R.price(s, id) <= s.gold,

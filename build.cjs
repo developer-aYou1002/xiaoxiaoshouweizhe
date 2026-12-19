@@ -2,11 +2,11 @@ const fs = require('node:fs'),
   sharp = require('sharp'),
   esbuild = require('esbuild')
 async function build() {
-  const files = ['战场', '角色', '章节', '守卫', '营地地图']
+  const files = ['战场', '角色', '章节', '守卫', '营地地图', '待机']
   const images = await Promise.all(
     files.map(async (name) => {
       const data = await sharp(name + '.png')
-        .webp({ quality: 94, alphaQuality: 100 })
+        .webp({ quality: name === '待机' ? 83 : 94, alphaQuality: 100 })
         .toBuffer()
       return 'data:image/webp;base64,' + data.toString('base64')
     }),

@@ -1,5 +1,5 @@
 const R = require('./campaign')
-module.exports = (c, [bg, sprites, maps, extra, atlas]) => {
+module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
   const pi = Math.PI,
     gold = '#ffdc59',
     white = '#fff'
@@ -423,8 +423,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas]) => {
     tmp.width = tmp.height = 156
     const ctx = tmp.getContext('2d')
     if (h != null) {
-      const z = h ? 160 : 192
-      ctx.drawImage(h ? extra : sprites, 0, (h ? 2 * h - 1 : 1) * z, z, z, -27, -28, 210, 210)
+      portrait(ctx, h, 0, -36, -23, 228)
     } else {
       c.save()
       c.translate(39, 39)
@@ -519,11 +518,25 @@ module.exports = (c, [bg, sprites, maps, extra, atlas]) => {
     for (let i = 0; i < 4; i++) badge(i, b, names)
     if (b.stage === 1 && time < 4) words('自动攻击 · 按住拖动瞄准', 180, 350, 14)
   }
-  function lobby(h) {
+  // 每人两行，每行 24 帧，头像与营地共用同一正面模型。
+  function portrait(ctx, h, k, x, y, size) {
+    const z = idle.width / 24
+    ctx.drawImage(idle, (k % 24) * z, (2 * h + Math.floor(k / 24)) * z, z, z, x, y, size, size)
+  }
+  function lobby(h, k = 0) {
     const w = atlas.width / 2
     const world = h === undefined
     c.drawImage(atlas, world ? w + 2 : 0, 0, w - 3, atlas.height, 0, 0, 360, 640)
-    if (!world) hero(h, 1, 180, 332, 188, 0)
+    if (world) return
+    c.save()
+    c.translate(180, 387)
+    c.scale(1, 0.22)
+    const sh = c.createRadialGradient(0, 0, 0, 0, 0, 64)
+    sh.addColorStop(0, '#41210acf')
+    sh.addColorStop(1, '#45241200')
+    rect(-64, -64, 128, 128, 0, sh)
+    c.restore()
+    portrait(c, h, k, 80, 220, 200)
   }
   return { icon, terrain, draw, lobby }
 }

@@ -1,13 +1,15 @@
 // 右手系，角色面向正 Z。骨骼分组共享模型和材质，所有帧用同一正交相机。
-window.bake=(style=0)=>{
+window.bake=(style=0,lobby=false)=>{
 const scene=new T.Scene(),cam=new T.OrthographicCamera(-2,2,2,-2,.1,40)
 cam.position.set(0,5,10);cam.lookAt(0,1.25,0)
+if(lobby){cam.position.set(0,2.7,10);cam.lookAt(0,1.38,0)}
 const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
 renderer.setSize(384,384);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 scene.add(new T.HemisphereLight(0xfff5e8,0xe6c0ad,1.18))
 function sun(pos,power,tint){
  let l=new T.DirectionalLight(tint,power);l.position.set(...pos);scene.add(l);return l
 }
+if(lobby)sun([1,0,5],.84,0xfff1df)
 let key=sun([-4,8,4],2.65,0xffefd6)
 key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.018
 sun([2,4,-5],4.6,0xffe3ab);sun([4,2,3],.65,0xbbdbff)
@@ -167,6 +169,7 @@ function model(hero,big){
  part(body,0xf8270e,[0,.624,0],[.659,.221,.599])
  part(body,hide,[-.427,.03,-.302],[.196,.19,.15])
  part(body,gold,[-.427,.02,-.45],[.054,.048,.025])
+ if(lobby)return window.idlePose(style,{head,body,arms,legs,blade,cape,part,group,pipe,gold})
  }else face(head,big)
  return (t,mode)=>{
  const w=t*2*PI
@@ -223,13 +226,13 @@ function model(hero,big){
  }
  }
 }
-const sheet=document.createElement('canvas');sheet.width=384*24;sheet.height=384*(style?2:8)
+const sheet=document.createElement('canvas');sheet.width=384*24;sheet.height=384*(lobby||style?2:8)
 const ctx=sheet.getContext('2d')
-for(let type=0;type<(style?1:3);type++){
+for(let type=0;type<(lobby||style?1:3);type++){
  const n=scene.children.length,pose=model(type===0,type===2)
  for(let m=0;m<(type?3:2);m++){
  for(let i=0;i<24;i++){
- pose(i/(type&&m?23:24),m);renderer.render(scene,cam)
+ pose(lobby?(m*24+i)/48:i/(type&&m?23:24),m);renderer.render(scene,cam)
  ctx.drawImage(renderer.domElement,i*384,(type?2+(type-1)*3+m:m)*384)
  }}
  scene.remove(scene.children[n])
