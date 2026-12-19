@@ -474,8 +474,14 @@ aside:not(:empty) {
   var require_workshop = __commonJS({
     "src/workshop.js"(exports, module) {
       var grades = ["\u672A\u6253\u9020", "\u666E\u901A", "\u7CBE\u826F", "\u7A00\u6709", "\u53F2\u8BD7", "\u4F20\u8BF4"];
-      var tabs = { gear: "\u88C5\u5907" };
+      var tabs = { gear: "\u88C5\u5907", talent: "\u5929\u8D4B" };
       var items = {
+        fury: ["talent", "\u653B\u51FB \xB7 \u8FDE\u53D1", 3, 100, (n) => "\u5C04\u901F +" + n * 5 + "%"],
+        execute: ["talent", "\u21B3 \u65A9\u6740", 2, 220, (n) => "\u76EE\u6807\u751F\u547D\u4F4E\u4E8E 30% \u65F6\u76F4\u51FB\u589E\u4F24 " + n * 18 + "%", "fury"],
+        fort: ["talent", "\u9632\u5FA1 \xB7 \u94C1\u58C1", 3, 100, (n) => "\u9632\u7EBF\u51CF\u4F24 " + n * 4 + "%"],
+        bunker: ["talent", "\u21B3 \u5E87\u62A4", 2, 220, (n) => "\u8FDC\u7A0B\u653B\u57CE\u989D\u5916\u51CF\u4F24 " + n * 10 + "%", "fort"],
+        spark: ["talent", "\u5143\u7D20 \xB7 \u5171\u9E23", 3, 100, (n) => "\u5143\u7D20\u4E0E\u8054\u52A8\u589E\u4F24 " + n * 8 + "%"],
+        thunder: ["talent", "\u21B3 \u96F7\u9E23", 2, 220, (n) => "\u843D\u96F7\u51B7\u5374\u7F29\u77ED " + n + " \u79D2", "spark"],
         blade: ["gear", "\u6B66\u5668 \xB7 \u7130\u7EB9\u5203", 5, 120, (n) => "\u6B66\u5668\u4F24\u5BB3 +" + n * 6 + "%"],
         armor: ["gear", "\u9632\u5177 \xB7 \u5B88\u671B\u6218\u7532", 5, 100, (n) => "\u9632\u7EBF\u751F\u547D +" + n * 90],
         charm: ["gear", "\u9970\u54C1 \xB7 \u661F\u8292\u5760", 5, 110, (n) => "\u66B4\u51FB\u7387 +" + n * 2 + "%"]
@@ -489,7 +495,8 @@ aside:not(:empty) {
       }
       function offer(s2, k) {
         const [tab, name, max, base, desc] = items[k], n = level(s2, k), cost = base * (1 + n) ** 2;
-        const status = n === max ? "\u5DF2\u6EE1\u7EA7" : s2.gold < cost ? "\u91D1\u5E01\u4E0D\u8DB3" : "";
+        const need = items[k][5];
+        const status = need && level(s2, need) < 2 ? items[need][1].split(" \xB7 ")[1] + " 2\u7EA7\u89E3\u9501" : n === max ? "\u5DF2\u6EE1\u7EA7" : s2.gold < cost ? "\u91D1\u5E01\u4E0D\u8DB3" : "";
         const label = (i) => tab === "gear" ? grades[i] : "Lv." + i;
         const detail = label(n) + " \xB7 " + desc(n) + (n < max ? "<br>\u2191 " + label(n + 1) + " \xB7 " + desc(n + 1) : "");
         return { name, n, cost, status, detail, tab };
@@ -507,7 +514,7 @@ aside:not(:empty) {
         const nav = Object.entries(tabs).map(([id, name]) => btn2("work-" + id, name, id === tab ? "selected" : "")).join("");
         const list = Object.keys(items).filter((k) => items[k][0] === tab).map((k) => {
           const { n, name, cost, status, detail } = offer(s2, k);
-          const price = status === "\u5DF2\u6EE1\u7EA7" ? status : "\u25C6 " + cost;
+          const price = status && status !== "\u91D1\u5E01\u4E0D\u8DB3" ? status : "\u25C6 " + cost;
           return btn2(
             "forge-" + k,
             "<em>" + price + "</em>" + name + "<small>" + detail + "</small>",
@@ -537,7 +544,7 @@ aside:not(:empty) {
         );
       }
       function strike(b2, n, key) {
-        const taken = Math.min(b2.life, n);
+        const taken = Math.min(b2.life, Math.round(n * (1 - b2.p.resist - (key === "siege" ? b2.p.shelter : 0))));
         b2.report.loss[key] += taken;
         b2.life -= taken;
       }
@@ -942,9 +949,14 @@ aside:not(:empty) {
           hp: 1e3 + 90 * W2.level(s2, "armor") + 120 * l("hp"),
           crit: 0.1 + 0.02 * W2.level(s2, "charm") + 0.02 * (l("crit") + m[2]) + (h === 3 ? 0.2 : 0),
           burst: 1.6 + 0.1 * l("burst"),
-          interval: [0.405, 0.64, 0.54][w] / (1 + 0.05 * l("speed") + 0.03 * m[1] + 0.18 * (c.speed || 0) + (h === 0 ? 0.15 : 0)),
+          interval: [0.405, 0.64, 0.54][w] / (1 + 0.05 * W2.level(s2, "fury") + 0.05 * l("speed") + 0.03 * m[1] + 0.18 * (c.speed || 0) + (h === 0 ? 0.15 : 0)),
           count: [3, 2, 2][w] + (c.multi || 0) + Math.floor(l("weapon") / 5) + (advanced ? 1 : 0),
           cooldown: 15 * (1 - 0.03 * l("hero")),
+          execute: W2.level(s2, "execute") * 0.18,
+          resist: W2.level(s2, "fort") * 0.04,
+          shelter: W2.level(s2, "bunker") * 0.1,
+          element: 1 + W2.level(s2, "spark") * 0.08,
+          boltTime: 11 - W2.level(s2, "thunder"),
           advanced
         };
       }
@@ -1055,7 +1067,7 @@ aside:not(:empty) {
       }
       function hurt(b2, e, damage, crit = false, source = "effect") {
         if (e.dead) return;
-        const n = Math.max(1, Math.round(damage));
+        const n = Math.max(1, Math.round(damage * (source === "effect" ? b2.p.element : 1)));
         b2.report.damage[source] += min(n, e.hp);
         e.hp -= n;
         e.hit = 0.19;
@@ -1095,7 +1107,7 @@ aside:not(:empty) {
           b2.pulse = 0;
         }
         b2.report.casts[i]++;
-        b2.cd[i] = [9, 13, 11, b2.p.cooldown][i];
+        b2.cd[i] = [9, 13, b2.p.boltTime, b2.p.cooldown][i];
         if (i === 0) b2.rapid = 3.8;
         if (i === 1) b2.frost = 3.1;
         if (i === 2)
@@ -1256,6 +1268,7 @@ aside:not(:empty) {
         let dmg = p.damage * (crit ? b2.p.burst : 1);
         if (frozen) dmg *= h === 1 && b2.special > 0 || crit && c.ice ? 2 : 1;
         if (h === 5) dmg *= 1 + 0.018 * min(b2.kills, 50);
+        if (!p.fragment && e.hp < e.max * 0.3) dmg *= 1 + b2.p.execute;
         if (e.armor > 0) dmg *= 0.5;
         if (w === 1 && p.back && c.return) dmg *= 2;
         hurt(b2, e, dmg, crit, p.fragment ? "effect" : "weapon");
@@ -1648,7 +1661,7 @@ aside:not(:empty) {
           rect(x + 2, y + 2, w - 4, h - 4, r - 2, fill, "#7c421e", 1);
         }
         function badge(i, b2, names) {
-          const cd = b2.cd, skillTime = [9, 13, 11, b2.p.cooldown];
+          const cd = b2.cd, skillTime = [9, 13, b2.p.boltTime, b2.p.cooldown];
           c.save();
           c.translate(57 + i * 82, 574);
           const cols = [

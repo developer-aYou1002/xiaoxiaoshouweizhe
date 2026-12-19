@@ -270,7 +270,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
   }
   function badge(i, b, names) {
     const cd = b.cd,
-      skillTime = [9, 13, 11, b.p.cooldown]
+      skillTime = [9, 13, b.p.boltTime, b.p.cooldown]
     c.save()
     c.translate(57 + i * 82, 574)
     const cols = [

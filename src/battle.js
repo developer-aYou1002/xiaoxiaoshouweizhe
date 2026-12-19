@@ -30,9 +30,19 @@ function stats(s) {
     burst: 1.6 + 0.1 * l('burst'),
     interval:
       [0.405, 0.64, 0.54][w] /
-      (1 + 0.05 * l('speed') + 0.03 * m[1] + 0.18 * (c.speed || 0) + (h === 0 ? 0.15 : 0)),
+      (1 +
+        0.05 * W.level(s, 'fury') +
+        0.05 * l('speed') +
+        0.03 * m[1] +
+        0.18 * (c.speed || 0) +
+        (h === 0 ? 0.15 : 0)),
     count: [3, 2, 2][w] + (c.multi || 0) + Math.floor(l('weapon') / 5) + (advanced ? 1 : 0),
     cooldown: 15 * (1 - 0.03 * l('hero')),
+    execute: W.level(s, 'execute') * 0.18,
+    resist: W.level(s, 'fort') * 0.04,
+    shelter: W.level(s, 'bunker') * 0.1,
+    element: 1 + W.level(s, 'spark') * 0.08,
+    boltTime: 11 - W.level(s, 'thunder'),
     advanced,
   }
 }
@@ -151,7 +161,7 @@ function fx(b, type, e, extra = {}) {
 }
 function hurt(b, e, damage, crit = false, source = 'effect') {
   if (e.dead) return
-  const n = Math.max(1, Math.round(damage))
+  const n = Math.max(1, Math.round(damage * (source === 'effect' ? b.p.element : 1)))
   b.report.damage[source] += min(n, e.hp)
   e.hp -= n
   e.hit = 0.19
@@ -193,7 +203,7 @@ function trigger(b, i) {
     b.pulse = 0
   }
   b.report.casts[i]++
-  b.cd[i] = [9, 13, 11, b.p.cooldown][i]
+  b.cd[i] = [9, 13, b.p.boltTime, b.p.cooldown][i]
   if (i === 0) b.rapid = 3.8
   if (i === 1) b.frost = 3.1
   if (i === 2)
@@ -357,6 +367,7 @@ function impact(b, p, e) {
   let dmg = p.damage * (crit ? b.p.burst : 1)
   if (frozen) dmg *= (h === 1 && b.special > 0) || (crit && c.ice) ? 2 : 1
   if (h === 5) dmg *= 1 + 0.018 * min(b.kills, 50)
+  if (!p.fragment && e.hp < e.max * 0.3) dmg *= 1 + b.p.execute
   if (e.armor > 0) dmg *= 0.5
   if (w === 1 && p.back && c.return) dmg *= 2
   hurt(b, e, dmg, crit, p.fragment ? 'effect' : 'weapon')

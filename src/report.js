@@ -14,7 +14,7 @@ function valid(report) {
   )
 }
 function strike(b, n, key) {
-  const taken = Math.min(b.life, n)
+  const taken = Math.min(b.life, Math.round(n * (1 - b.p.resist - (key === 'siege' ? b.p.shelter : 0))))
   b.report.loss[key] += taken
   b.life -= taken
 }

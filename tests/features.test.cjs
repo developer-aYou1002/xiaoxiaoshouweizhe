@@ -130,3 +130,23 @@ test('装备跨战斗生效，品质有上限并兼容无工坊的旧存档', ()
   s.forge.blade = 6
   a.ok(!R.validate(s))
 })
+test('三系天赋要求前置二级，施法与防线减伤生效', () => {
+  const s = R.fresh()
+  s.gold = 10000
+  for (const [first, next] of [
+    ['fury', 'execute'],
+    ['fort', 'bunker'],
+    ['spark', 'thunder'],
+  ]) {
+    a.ok(W.buy(s, first))
+    a.ok(!W.buy(s, next))
+    a.ok(W.buy(s, first))
+    a.ok(W.buy(s, next))
+  }
+  const b = B.battle(s)
+  B.trigger(b, 2)
+  a.equal(b.cd[2], 10)
+  require('../src/report').strike(b, 100, 'siege')
+  a.equal(b.report.loss.siege, 82)
+  a.ok(b.p.element > 1 && b.p.execute > 0 && b.p.interval < B.stats(R.fresh()).interval)
+})

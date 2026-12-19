@@ -1,7 +1,13 @@
 // 永久设施使用独立的等级表，旧存档缺少字段时按未建造处理。
 const grades = ['未打造', '普通', '精良', '稀有', '史诗', '传说']
-const tabs = { gear: '装备' }
+const tabs = { gear: '装备', talent: '天赋' }
 const items = {
+  fury: ['talent', '攻击 · 连发', 3, 100, (n) => '射速 +' + n * 5 + '%'],
+  execute: ['talent', '↳ 斩杀', 2, 220, (n) => '目标生命低于 30% 时直击增伤 ' + n * 18 + '%', 'fury'],
+  fort: ['talent', '防御 · 铁壁', 3, 100, (n) => '防线减伤 ' + n * 4 + '%'],
+  bunker: ['talent', '↳ 庇护', 2, 220, (n) => '远程攻城额外减伤 ' + n * 10 + '%', 'fort'],
+  spark: ['talent', '元素 · 共鸣', 3, 100, (n) => '元素与联动增伤 ' + n * 8 + '%'],
+  thunder: ['talent', '↳ 雷鸣', 2, 220, (n) => '落雷冷却缩短 ' + n + ' 秒', 'spark'],
   blade: ['gear', '武器 · 焰纹刃', 5, 120, (n) => '武器伤害 +' + n * 6 + '%'],
   armor: ['gear', '防具 · 守望战甲', 5, 100, (n) => '防线生命 +' + n * 90],
   charm: ['gear', '饰品 · 星芒坠', 5, 110, (n) => '暴击率 +' + n * 2 + '%'],
@@ -22,7 +28,15 @@ function offer(s, k) {
   const [tab, name, max, base, desc] = items[k],
     n = level(s, k),
     cost = base * (1 + n) ** 2
-  const status = n === max ? '已满级' : s.gold < cost ? '金币不足' : ''
+  const need = items[k][5]
+  const status =
+    need && level(s, need) < 2
+      ? items[need][1].split(' · ')[1] + ' 2级解锁'
+      : n === max
+        ? '已满级'
+        : s.gold < cost
+          ? '金币不足'
+          : ''
   const label = (i) => (tab === 'gear' ? grades[i] : 'Lv.' + i)
   const detail = label(n) + ' · ' + desc(n) + (n < max ? '<br>↑ ' + label(n + 1) + ' · ' + desc(n + 1) : '')
   return { name, n, cost, status, detail, tab }
@@ -44,7 +58,7 @@ function page(s, tab, btn) {
     .filter((k) => items[k][0] === tab)
     .map((k) => {
       const { n, name, cost, status, detail } = offer(s, k)
-      const price = status === '已满级' ? status : '◆ ' + cost
+      const price = status && status !== '金币不足' ? status : '◆ ' + cost
       return btn(
         'forge-' + k,
         '<em>' + price + '</em>' + name + '<small>' + detail + '</small>',
