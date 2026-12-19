@@ -530,7 +530,20 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     }
     const names = ['疾射', '冰封', '落雷', R.heroes[b.h][3]]
     for (const f of b.fx) {
-      if (f.type === 'interrupt' || f.type === 'rage')
+      if (f.type === 'turret') {
+        const q = Math.min(1, f.t * 7)
+        const x = f.x + (f.endX - f.x) * q,
+          y = f.y + (f.endY - f.y) * q
+        line(
+          [
+            [x - (f.endX - f.x) * 0.12, y - (f.endY - f.y) * 0.12],
+            [x, y],
+          ],
+          gold,
+          3,
+        )
+        rect(x - 3, y - 3, 6, 6, 3, white)
+      } else if (f.type === 'interrupt' || f.type === 'rage')
         words(f.type === 'rage' ? '狂怒 · 援军' : '施法打断', 180, 136 - f.t * 55, 18, gold)
       else if (f.type === 'heal') words('✚', f.x, f.y - f.t * 54, 22, '#68ff99')
       else if (f.type === 'skill') words(names[f.i], 180, 396 - f.t * 70, 21, gold)
@@ -594,6 +607,28 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     rect(0, 486, 360, 154, 0, grad(486, 154, '#18193600', '#1d1a30e0', '#131427'))
     frame(59, 503, 242, 19, 8, '#341c2c')
     rect(62, 506, (236 * b.life) / b.p.hp, 13, 6, grad(506, 13, '#ffa979', '#ef3438', '#ae182c'))
+    if (b.shield) words('盾 ' + b.shield, 180, 492, 12, '#91faff')
+    if (b.turret)
+      for (const x of [35, 325]) {
+        rect(x - 12, 445, 24, 12, 4, '#422137', gold)
+        line(
+          [
+            [x - 10, 451],
+            [x, 440],
+            [x + 10, 451],
+          ],
+          gold,
+          3,
+        )
+        line(
+          [
+            [x, 451],
+            [x, 432],
+          ],
+          white,
+          3,
+        )
+      }
     words('防线  ' + b.life + ' / ' + b.p.hp, 180, 512, 12)
     for (let i = 0; i < 4; i++) badge(i, b, names)
     if (b.stage === 1 && time < 4) words('自动攻击 · 按住拖动瞄准', 180, 350, 14)

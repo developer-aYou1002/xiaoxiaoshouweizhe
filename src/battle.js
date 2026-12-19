@@ -86,6 +86,12 @@ function battle(s, rng = Math.random) {
     state: 'play',
     time: 0,
     life: p.hp,
+    shield: 100 * W.level(s, 'ward'),
+    turret: W.level(s, 'turret'),
+    thorns: W.level(s, 'thorns'),
+    repair: W.level(s, 'repair'),
+    fireAt: 2,
+    repairAt: 5,
     coins: 0,
     kills: 0,
     spawned: 0,
@@ -304,6 +310,7 @@ function advance(b, e, dt) {
   if (e.y >= 424 && (e.attack -= dt) <= 0) {
     const n = (e.boss ? 210 : e.big ? 112 : 55) + 5 * b.chapter
     strike(b, n, e.boss ? 'boss' : 'contact')
+    if (b.thorns) hurt(b, e, b.p.dmg * 0.55 * b.thorns, false, 'wall')
     e.attack = 0.95
     fx(b, 'wall', { x: e.x, y: 451 }, { n })
   }
@@ -460,10 +467,28 @@ function deployWave(b) {
     }
   }
 }
+function defend(b) {
+  if (b.repair && b.time >= b.repairAt) {
+    b.repairAt += 5
+    if (b.life < b.p.hp) {
+      b.life = min(b.p.hp, b.life + 22 * b.repair)
+      fx(b, 'heal', { x: 180, y: 490 })
+    }
+  }
+  if (b.turret && b.time >= b.fireAt) {
+    const enemy = target(b)
+    if (!enemy) return
+    b.fireAt = b.time + 2
+    const x = enemy.x < 180 ? 35 : 325
+    fx(b, 'turret', { x, y: 450 }, { endX: enemy.x, endY: enemy.y })
+    hurt(b, enemy, b.p.dmg * 0.8 * b.turret, false, 'wall')
+  }
+}
 function step(b, dt) {
   if (b.state !== 'play') return
   b.time += dt
   deployWave(b)
+  defend(b)
   Evo.ground(b, dt, hurt)
   skills(b, dt)
   for (const e of b.foes) advance(b, e, dt)

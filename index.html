@@ -474,8 +474,12 @@ aside:not(:empty) {
   var require_workshop = __commonJS({
     "src/workshop.js"(exports, module) {
       var grades = ["\u672A\u6253\u9020", "\u666E\u901A", "\u7CBE\u826F", "\u7A00\u6709", "\u53F2\u8BD7", "\u4F20\u8BF4"];
-      var tabs = { gear: "\u88C5\u5907", talent: "\u5929\u8D4B" };
+      var tabs = { gear: "\u88C5\u5907", talent: "\u5929\u8D4B", wall: "\u57CE\u5899" };
       var items = {
+        turret: ["wall", "\u57CE\u579B\u5F29\u70AE", 4, 160, (n) => "\u6BCF 2 \u79D2\u81EA\u52A8\u653B\u51FB\uFF0C\u9020\u6210 " + n * 80 + "% \u653B\u51FB\u4F24\u5BB3"],
+        thorns: ["wall", "\u5C16\u523A\u56F4\u680F", 4, 100, (n) => "\u53D7\u8FD1\u8EAB\u51B2\u51FB\u65F6\u53CD\u51FB " + n * 55 + "% \u653B\u51FB\u4F24\u5BB3"],
+        ward: ["wall", "\u6668\u5149\u5C4F\u969C", 4, 120, (n) => "\u5F00\u5C40\u83B7\u5F97 " + n * 100 + " \u70B9\u62A4\u76FE"],
+        repair: ["wall", "\u4FEE\u7F2E\u7AD9", 4, 130, (n) => "\u6BCF 5 \u79D2\u6062\u590D " + n * 22 + " \u70B9\u751F\u547D"],
         fury: ["talent", "\u653B\u51FB \xB7 \u8FDE\u53D1", 3, 100, (n) => "\u5C04\u901F +" + n * 5 + "%"],
         execute: ["talent", "\u21B3 \u65A9\u6740", 2, 220, (n) => "\u76EE\u6807\u751F\u547D\u4F4E\u4E8E 30% \u65F6\u76F4\u51FB\u589E\u4F24 " + n * 18 + "%", "fury"],
         fort: ["talent", "\u9632\u5FA1 \xB7 \u94C1\u58C1", 3, 100, (n) => "\u9632\u7EBF\u51CF\u4F24 " + n * 4 + "%"],
@@ -531,7 +535,7 @@ aside:not(:empty) {
   // src/report.js
   var require_report = __commonJS({
     "src/report.js"(exports, module) {
-      var damage = { weapon: "\u6B66\u5668\u76F4\u51FB", effect: "\u5143\u7D20\u4E0E\u8054\u52A8", bolt: "\u843D\u96F7", hero: "\u7EDD\u6280\u76F4\u4F24" };
+      var damage = { wall: "\u57CE\u9632\u8BBE\u65BD", weapon: "\u6B66\u5668\u76F4\u51FB", effect: "\u5143\u7D20\u4E0E\u8054\u52A8", bolt: "\u843D\u96F7", hero: "\u7EDD\u6280\u76F4\u4F24" };
       var loss = { siege: "\u8FDC\u7A0B\u653B\u57CE", contact: "\u8FD1\u8EAB\u649E\u5899", boss: "\u9996\u9886\u653B\u51FB" };
       var sum = (values) => Object.values(values).reduce((a, v) => a + v, 0);
       function create() {
@@ -540,11 +544,16 @@ aside:not(:empty) {
       }
       function valid(report2) {
         return !!report2 && Object.entries(create()).every(
-          ([key, group]) => Object.keys(group).every((id) => Number.isSafeInteger(report2[key]?.[id]) && report2[key][id] >= 0)
+          ([key, group]) => Object.keys(group).every(
+            (id) => id === "wall" && report2[key]?.[id] === void 0 || Number.isSafeInteger(report2[key]?.[id]) && report2[key][id] >= 0
+          )
         );
       }
       function strike(b2, n, key) {
-        const taken = Math.min(b2.life, Math.round(n * (1 - b2.p.resist - (key === "siege" ? b2.p.shelter : 0))));
+        const amount = Math.round(n * (1 - b2.p.resist - (key === "siege" ? b2.p.shelter : 0)));
+        const absorbed = Math.min(b2.shield, amount);
+        b2.shield -= absorbed;
+        const taken = Math.min(b2.life, amount - absorbed);
         b2.report.loss[key] += taken;
         b2.life -= taken;
       }
@@ -995,6 +1004,12 @@ aside:not(:empty) {
           state: "play",
           time: 0,
           life: p.hp,
+          shield: 100 * W2.level(s2, "ward"),
+          turret: W2.level(s2, "turret"),
+          thorns: W2.level(s2, "thorns"),
+          repair: W2.level(s2, "repair"),
+          fireAt: 2,
+          repairAt: 5,
           coins: 0,
           kills: 0,
           spawned: 0,
@@ -1205,6 +1220,7 @@ aside:not(:empty) {
         if (e.y >= 424 && (e.attack -= dt) <= 0) {
           const n = (e.boss ? 210 : e.big ? 112 : 55) + 5 * b2.chapter;
           strike(b2, n, e.boss ? "boss" : "contact");
+          if (b2.thorns) hurt(b2, e, b2.p.dmg * 0.55 * b2.thorns, false, "wall");
           e.attack = 0.95;
           fx(b2, "wall", { x: e.x, y: 451 }, { n });
         }
@@ -1361,10 +1377,28 @@ aside:not(:empty) {
           }
         }
       }
+      function defend(b2) {
+        if (b2.repair && b2.time >= b2.repairAt) {
+          b2.repairAt += 5;
+          if (b2.life < b2.p.hp) {
+            b2.life = min(b2.p.hp, b2.life + 22 * b2.repair);
+            fx(b2, "heal", { x: 180, y: 490 });
+          }
+        }
+        if (b2.turret && b2.time >= b2.fireAt) {
+          const enemy = target(b2);
+          if (!enemy) return;
+          b2.fireAt = b2.time + 2;
+          const x = enemy.x < 180 ? 35 : 325;
+          fx(b2, "turret", { x, y: 450 }, { endX: enemy.x, endY: enemy.y });
+          hurt(b2, enemy, b2.p.dmg * 0.8 * b2.turret, false, "wall");
+        }
+      }
       function step(b2, dt) {
         if (b2.state !== "play") return;
         b2.time += dt;
         deployWave(b2);
+        defend(b2);
         Evo2.ground(b2, dt, hurt);
         skills(b2, dt);
         for (const e of b2.foes) advance(b2, e, dt);
@@ -1919,7 +1953,19 @@ aside:not(:empty) {
           }
           const names = ["\u75BE\u5C04", "\u51B0\u5C01", "\u843D\u96F7", R2.heroes[b2.h][3]];
           for (const f of b2.fx) {
-            if (f.type === "interrupt" || f.type === "rage")
+            if (f.type === "turret") {
+              const q = Math.min(1, f.t * 7);
+              const x = f.x + (f.endX - f.x) * q, y = f.y + (f.endY - f.y) * q;
+              line(
+                [
+                  [x - (f.endX - f.x) * 0.12, y - (f.endY - f.y) * 0.12],
+                  [x, y]
+                ],
+                gold,
+                3
+              );
+              rect(x - 3, y - 3, 6, 6, 3, white);
+            } else if (f.type === "interrupt" || f.type === "rage")
               words(f.type === "rage" ? "\u72C2\u6012 \xB7 \u63F4\u519B" : "\u65BD\u6CD5\u6253\u65AD", 180, 136 - f.t * 55, 18, gold);
             else if (f.type === "heal") words("\u271A", f.x, f.y - f.t * 54, 22, "#68ff99");
             else if (f.type === "skill") words(names[f.i], 180, 396 - f.t * 70, 21, gold);
@@ -1983,6 +2029,28 @@ aside:not(:empty) {
           rect(0, 486, 360, 154, 0, grad(486, 154, "#18193600", "#1d1a30e0", "#131427"));
           frame2(59, 503, 242, 19, 8, "#341c2c");
           rect(62, 506, 236 * b2.life / b2.p.hp, 13, 6, grad(506, 13, "#ffa979", "#ef3438", "#ae182c"));
+          if (b2.shield) words("\u76FE " + b2.shield, 180, 492, 12, "#91faff");
+          if (b2.turret)
+            for (const x of [35, 325]) {
+              rect(x - 12, 445, 24, 12, 4, "#422137", gold);
+              line(
+                [
+                  [x - 10, 451],
+                  [x, 440],
+                  [x + 10, 451]
+                ],
+                gold,
+                3
+              );
+              line(
+                [
+                  [x, 451],
+                  [x, 432]
+                ],
+                white,
+                3
+              );
+            }
           words("\u9632\u7EBF  " + b2.life + " / " + b2.p.hp, 180, 512, 12);
           for (let i = 0; i < 4; i++) badge(i, b2, names);
           if (b2.stage === 1 && time < 4) words("\u81EA\u52A8\u653B\u51FB \xB7 \u6309\u4F4F\u62D6\u52A8\u7784\u51C6", 180, 350, 14);

@@ -150,3 +150,19 @@ test('三系天赋要求前置二级，施法与防线减伤生效', () => {
   a.equal(b.report.loss.siege, 82)
   a.ok(b.p.element > 1 && b.p.execute > 0 && b.p.interval < B.stats(R.fresh()).interval)
 })
+test('城墙护盾吸收、反击、自动弩炮和定时修复', () => {
+  const s = R.fresh()
+  s.forge = { turret: 1, thorns: 1, repair: 1, ward: 1 }
+  const b = B.battle(s)
+  b.foes[0].y = 424
+  B.step(b, 1 / 120)
+  a.equal(b.shield, 45)
+  a.equal(b.life, b.p.hp)
+  a.ok(b.report.damage.wall > 0)
+  b.foes[0].y = 70
+  require('../src/report').strike(b, 100, 'contact')
+  const before = b.life
+  b.aim = { x: 355, y: 446 }
+  advance(b, 5.1)
+  a.ok(b.fireAt > 5 && b.life === before + 22)
+})
