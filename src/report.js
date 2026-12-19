@@ -8,6 +8,13 @@ function create() {
 function valid(report) {
   return (
     !!report &&
+    (report.breaks === undefined || (Number.isSafeInteger(report.breaks) && report.breaks >= 0)) &&
+    (report.bossHits === undefined ||
+      (!!report.bossHits &&
+        typeof report.bossHits === 'object' &&
+        Object.entries(report.bossHits).every(
+          ([k, v]) => Object.hasOwn(damage, k) && Number.isSafeInteger(v) && v >= 0,
+        ))) &&
     Object.entries(create()).every(([key, group]) =>
       Object.keys(group).every(
         (id) =>
@@ -60,6 +67,14 @@ function show(r) {
     ['疾射', '冰封', '落雷', '绝技'].map((name, i) => name + ' ' + r.casts[i]).join(' · ') +
     '<br>增益期间的武器伤害计入武器直击。</small>' +
     bars(loss, r.loss) +
+    (r.bossHits
+      ? '<p>对首领输出 ' +
+        sum(r.bossHits) +
+        ' · 打断 ' +
+        (r.breaks || 0) +
+        ' 次</p>' +
+        bars(damage, r.bossHits)
+      : '') +
     '</details>'
   )
 }

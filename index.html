@@ -682,7 +682,7 @@ aside:not(:empty) {
             "boss" + i,
             [
               name,
-              ["\u76F4\u7EBF\u51B2\u950B", "\u9707\u5730\u4F24\u5BB3", "\u5BD2\u7532\u51CF\u4F24", "\u56DE\u590D\u751F\u547D", "\u52A0\u901F\u51B2\u523A"][i] + " \xB7 \u534A\u8840\u53EC\u5524\uFF0C\u84C4\u529B\u65F6\u7528\u843D\u96F7\u6253\u65AD"
+              "\u2160 \xB7 " + ["\u51B2\u950B 0.35 \u79D2", "\u9707\u5730\u6263 96 \u70B9", "\u5BD2\u7532\u51CF\u4F24 50%", "\u56DE\u590D 6% \u751F\u547D", "\u52A0\u901F\u5E76\u77ED\u51B2\u950B"][i] + "\uFF0C\u84C4\u529B 1.9 \u79D2<br>\u2161 \xB7 \u534A\u8840\u53EC\u5524\u63F4\u519B\uFF0C\u84C4\u529B\u7F29\u81F3 1.3 \u79D2" + (i === 1 ? "\uFF0C\u9707\u5730\u63D0\u9AD8\u81F3 156 \u70B9" : "") + "\u3002\u843D\u96F7\u53EF\u6253\u65AD"
             ]
           ])
         )
@@ -744,7 +744,9 @@ aside:not(:empty) {
         return { damage: empty(damage), loss: empty(loss), casts: [0, 0, 0, 0] };
       }
       function valid(report2) {
-        return !!report2 && Object.entries(create()).every(
+        return !!report2 && (report2.breaks === void 0 || Number.isSafeInteger(report2.breaks) && report2.breaks >= 0) && (report2.bossHits === void 0 || !!report2.bossHits && typeof report2.bossHits === "object" && Object.entries(report2.bossHits).every(
+          ([k, v]) => Object.hasOwn(damage, k) && Number.isSafeInteger(v) && v >= 0
+        )) && Object.entries(create()).every(
           ([key, group]) => Object.keys(group).every(
             (id) => id === "wall" && report2[key]?.[id] === void 0 || Number.isSafeInteger(report2[key]?.[id]) && report2[key][id] >= 0
           )
@@ -767,7 +769,7 @@ aside:not(:empty) {
             return '<div class="meter"><span>' + name + '</span><progress max="' + total + '" value="' + values[id] + '"></progress><span>' + values[id] + " \xB7 " + pct + "%</span></div>";
           }).join("");
         }
-        return '<details class="report"><summary>\u6218\u62A5\u3000\u8F93\u51FA ' + sum(r.damage) + " \xB7 \u9632\u7EBF\u53D7\u635F " + sum(r.loss) + "</summary>" + bars(damage, r.damage) + "<small>\u91CA\u653E\u6B21\u6570\u3000" + ["\u75BE\u5C04", "\u51B0\u5C01", "\u843D\u96F7", "\u7EDD\u6280"].map((name, i) => name + " " + r.casts[i]).join(" \xB7 ") + "<br>\u589E\u76CA\u671F\u95F4\u7684\u6B66\u5668\u4F24\u5BB3\u8BA1\u5165\u6B66\u5668\u76F4\u51FB\u3002</small>" + bars(loss, r.loss) + "</details>";
+        return '<details class="report"><summary>\u6218\u62A5\u3000\u8F93\u51FA ' + sum(r.damage) + " \xB7 \u9632\u7EBF\u53D7\u635F " + sum(r.loss) + "</summary>" + bars(damage, r.damage) + "<small>\u91CA\u653E\u6B21\u6570\u3000" + ["\u75BE\u5C04", "\u51B0\u5C01", "\u843D\u96F7", "\u7EDD\u6280"].map((name, i) => name + " " + r.casts[i]).join(" \xB7 ") + "<br>\u589E\u76CA\u671F\u95F4\u7684\u6B66\u5668\u4F24\u5BB3\u8BA1\u5165\u6B66\u5668\u76F4\u51FB\u3002</small>" + bars(loss, r.loss) + (r.bossHits ? "<p>\u5BF9\u9996\u9886\u8F93\u51FA " + sum(r.bossHits) + " \xB7 \u6253\u65AD " + (r.breaks || 0) + " \u6B21</p>" + bars(damage, r.bossHits) : "") + "</details>";
       }
       module.exports = { create, valid, strike, show };
     }
@@ -1033,6 +1035,10 @@ aside:not(:empty) {
       function hurt(b2, e, damage, crit = false, source = "effect") {
         if (e.dead) return;
         const n = Math.max(1, Math.round(damage * (source === "effect" ? b2.p.element : 1)));
+        if (e.boss) {
+          b2.report.bossHits ??= {};
+          b2.report.bossHits[source] = (b2.report.bossHits[source] || 0) + min(n, e.hp);
+        }
         b2.report.damage[source] += min(n, e.hp);
         e.hp -= n;
         e.hit = 0.19;
@@ -1079,6 +1085,7 @@ aside:not(:empty) {
           for (const e of b2.foes.filter(active).sort((a, z) => Number(!!z.windup) - Number(!!a.windup) || z.y - a.y).slice(0, 7)) {
             fx(b2, "bolt", e);
             if (e.windup) {
+              b2.report.breaks = (b2.report.breaks || 0) + 1;
               e.windup = 0;
               e.next = b2.time + 4;
               e.stun = 1;

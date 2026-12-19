@@ -178,6 +178,10 @@ function fx(b, type, e, extra = {}) {
 function hurt(b, e, damage, crit = false, source = 'effect') {
   if (e.dead) return
   const n = Math.max(1, Math.round(damage * (source === 'effect' ? b.p.element : 1)))
+  if (e.boss) {
+    b.report.bossHits ??= {}
+    b.report.bossHits[source] = (b.report.bossHits[source] || 0) + min(n, e.hp)
+  }
   b.report.damage[source] += min(n, e.hp)
   e.hp -= n
   e.hit = 0.19
@@ -229,6 +233,7 @@ function trigger(b, i) {
       .slice(0, 7)) {
       fx(b, 'bolt', e)
       if (e.windup) {
+        b.report.breaks = (b.report.breaks || 0) + 1
         e.windup = 0
         e.next = b.time + 4
         e.stun = 1
