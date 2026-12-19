@@ -296,3 +296,22 @@ test('离线从实际离开计时，跨重载领取、封顶、倒拨和重复�
   a.equal(Rewards.claim(s), 480)
   a.ok(R.validate(s))
 })
+test('八项成就按实际进度领取，一次领取跨周目保留', () => {
+  const s = R.fresh()
+  a.ok(!Rewards.unlock(s, 0))
+  Object.assign(s, {
+    cleared: 100,
+    daily: 20261220,
+    bestWave: 5,
+    found: ['0ice', '1ice', '2ice'],
+    forge: { blade: 3, charm: 3 },
+  })
+  Rewards.badges.forEach((_, i) => a.ok(Rewards.unlock(s, i)))
+  R.nextRound(s)
+  a.ok(R.validate(s))
+  Rewards.badges.forEach((_, i) => a.ok(!Rewards.unlock(s, i)))
+  a.equal(
+    s.gold,
+    Rewards.badges.reduce((t, v) => t + v[3], 0),
+  )
+})

@@ -110,7 +110,7 @@ function camp() {
   ${btn('work', '<b>⚒</b>工坊', 'shortcut')}
   ${btn('guide-0', '<b>✧</b>图鉴', 'shortcut guide')}
   ${btn('trials', '<b>⚑</b>' + Trials.tier(s)[0], 'shortcut trials')}
-  ${btn('rewards', '<b>◆</b>奖励' + (Rewards.amount(s) ? '<sup>!</sup>' : ''), 'shortcut rewards')}
+  ${btn('rewards', '<b>◆</b>奖励' + (Rewards.amount(s) || Rewards.badges.some((_, i) => Rewards.ready(s, i)) ? '<sup>!</sup>' : ''), 'shortcut rewards')}
   <div class="dock">
   ${btn('map', `<span>第 ${info.chapter + 1} 章 · ${info.title}</span><small>已过 ${info.local - 1}/20</small><b>地图 ›</b>`, 'map')}
   ${btn('start', `${s.locked ? '继续' : '挑战'}第 ${info.n} 关${info.boss ? ' · ' + info.boss : '　▶'}`, 'main')}
@@ -414,6 +414,9 @@ ui.onclick = (e) => {
     case 'tier':
       if (Trials.chooseTier(s, i)) save()
       return trials()
+    case 'badge':
+      if (Rewards.unlock(s, i)) save()
+      return rewards()
     case 'collect':
       if (Rewards.claim(s)) save()
       return rewards()

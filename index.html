@@ -497,13 +497,48 @@ aside:not(:empty) {
         s2.away = 0;
         return n;
       }
+      var progress = (s2) => (s2.round - 1) * 100 + s2.cleared;
+      var badges = [
+        ["\u521D\u6218\u544A\u6377", "\u6218\u5F79\u901A\u5173", 1, 100, progress],
+        ["\u94C1\u89D2\u514B\u661F", "\u6218\u5F79\u901A\u5173", 20, 350, progress],
+        ["\u5251\u950B\u51FA\u9798", "\u6218\u5F79\u901A\u5173", 40, 500, progress],
+        ["\u738B\u5EAD\u5F81\u670D\u8005", "\u6218\u5F79\u901A\u5173", 100, 1200, progress],
+        [
+          "\u5DE5\u574A\u5320\u5E08",
+          "\u88C5\u5907\u603B\u54C1\u8D28",
+          6,
+          400,
+          (s2) => ["armor", "blade", "charm"].reduce((v, k) => v + (s2.forge?.[k] || 0), 0)
+        ],
+        ["\u5143\u7D20\u5B66\u8005", "\u6536\u96C6\u8FDB\u5316", 3, 300, (s2) => s2.found?.filter((k) => /^[012]/.test(k)).length || 0],
+        ["\u65E5\u51FA\u5DE1\u5B88", "\u6BCF\u65E5\u6311\u6218\u83B7\u80DC", 1, 150, (s2) => s2.daily ? 1 : 0],
+        ["\u957F\u591C\u5B88\u536B", "\u65E0\u5C3D\u6700\u9AD8\u6CE2\u6570", 5, 600, (s2) => s2.bestWave || 0]
+      ];
+      function ready(s2, i) {
+        const entry = badges[i];
+        return !!entry && !s2.claimed?.includes(i) && entry[4](s2) >= entry[2];
+      }
+      function unlock(s2, i) {
+        if (!Number.isInteger(i) || !ready(s2, i)) return false;
+        s2.claimed ??= [];
+        s2.claimed.push(i);
+        s2.gold += badges[i][3];
+        return true;
+      }
       function page(s2, btn2) {
-        return "<h2>\u8425\u5730\u8865\u7ED9</h2><small>\u79BB\u7EBF\u7D2F\u8BA1 " + (s2.away || 0) + " \u5206\u949F \xB7 \u4E0A\u9650 8 \u5C0F\u65F6<br>\u6BCF\u5206\u949F\u83B7\u5F97 \u25C6 " + amount({ ...s2, away: 1 }) + "\uFF0C\u968F\u6218\u5F79\u8FDB\u5EA6\u63D0\u5347\u3002</small>" + btn2("collect", "\u9886\u53D6 \u25C6 " + amount(s2), "row grade1", !amount(s2));
+        return "<h2>\u8425\u5730\u8865\u7ED9</h2><small>\u79BB\u7EBF\u7D2F\u8BA1 " + (s2.away || 0) + " \u5206\u949F \xB7 \u4E0A\u9650 8 \u5C0F\u65F6<br>\u6BCF\u5206\u949F\u83B7\u5F97 \u25C6 " + amount({ ...s2, away: 1 }) + "\uFF0C\u968F\u6218\u5F79\u8FDB\u5EA6\u63D0\u5347\u3002</small>" + btn2("collect", "\u9886\u53D6 \u25C6 " + amount(s2), "row grade1", !amount(s2)) + "<h2>\u6210\u5C31 \xB7 " + (s2.claimed?.length || 0) + " / " + badges.length + "</h2>" + badges.map(
+          ([title, desc, goal, gold, read], i) => btn2(
+            "badge-" + i,
+            "<em>" + (s2.claimed?.includes(i) ? "\u5DF2\u9886\u53D6" : (ready(s2, i) ? "\u9886\u53D6 " : "") + "\u25C6 " + gold) + "</em>" + title + "<small>" + desc + " \xB7 " + Math.min(goal, read(s2)) + " / " + goal + "</small>",
+            "row " + (ready(s2, i) ? "grade2" : ""),
+            !ready(s2, i)
+          )
+        ).join("");
       }
       function valid(s2) {
-        return [s2.away, s2.awaySince].every((n) => n === void 0 || Number.isSafeInteger(n) && n >= 0) && !(s2.away > cap);
+        return [s2.away, s2.awaySince].every((n) => n === void 0 || Number.isSafeInteger(n) && n >= 0) && !(s2.away > cap) && (s2.claimed === void 0 || Array.isArray(s2.claimed) && new Set(s2.claimed).size === s2.claimed.length && s2.claimed.every((i) => Number.isInteger(i) && !!badges[i]));
       }
-      module.exports = { leave: leave2, back: back2, claim, amount, page, valid };
+      module.exports = { leave: leave2, back: back2, claim, amount, page, valid, badges, ready, unlock };
     }
   });
 
@@ -2558,7 +2593,7 @@ aside:not(:empty) {
   ${btn("work", "<b>\u2692</b>\u5DE5\u574A", "shortcut")}
   ${btn("guide-0", "<b>\u2727</b>\u56FE\u9274", "shortcut guide")}
   ${btn("trials", "<b>\u2691</b>" + Trials.tier(s)[0], "shortcut trials")}
-  ${btn("rewards", "<b>\u25C6</b>\u5956\u52B1" + (Rewards.amount(s) ? "<sup>!</sup>" : ""), "shortcut rewards")}
+  ${btn("rewards", "<b>\u25C6</b>\u5956\u52B1" + (Rewards.amount(s) || Rewards.badges.some((_, i) => Rewards.ready(s, i)) ? "<sup>!</sup>" : ""), "shortcut rewards")}
   <div class="dock">
   ${btn("map", `<span>\u7B2C ${info.chapter + 1} \u7AE0 \xB7 ${info.title}</span><small>\u5DF2\u8FC7 ${info.local - 1}/20</small><b>\u5730\u56FE \u203A</b>`, "map")}
   ${btn("start", `${s.locked ? "\u7EE7\u7EED" : "\u6311\u6218"}\u7B2C ${info.n} \u5173${info.boss ? " \xB7 " + info.boss : "\u3000\u25B6"}`, "main")}
@@ -2794,6 +2829,9 @@ aside:not(:empty) {
       case "tier":
         if (Trials.chooseTier(s, i)) save();
         return trials();
+      case "badge":
+        if (Rewards.unlock(s, i)) save();
+        return rewards();
       case "collect":
         if (Rewards.claim(s)) save();
         return rewards();
