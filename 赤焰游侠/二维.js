@@ -5,7 +5,8 @@ module.exports = function makeSheet(style) {
   canvas.height = 4 * 256
   const c = canvas.getContext('2d')
   c.lineJoin = c.lineCap = 'round'
-  const bunny = style === 5,
+  const swift = style === 7,
+    bunny = style === 5,
     ink = style === 6
   const line = bunny ? '#713840' : ink ? '#201929' : '#401329'
   const red = bunny ? '#ff6270' : ink ? '#c73331' : '#f23124'
@@ -89,7 +90,7 @@ module.exports = function makeSheet(style) {
         () => {
           path(d, k ? dark : red)
           mark(`M50 ${y + 14} Q78 ${y + 10} 88 ${y - 1}`, k ? red : light, 3.5)
-          if (ink) mark(`M40 21 Q67 ${y + 31} 90 ${y + 10}`, gold, 1.7)
+          if (ink || swift) mark(`M40 21 Q67 ${y + 31} 90 ${y + 10}`, gold, 1.7)
         },
         (back ? -1 : 1) * (k ? 0.84 : 1),
         bunny ? 0.78 : 1,
@@ -181,7 +182,7 @@ module.exports = function makeSheet(style) {
       )
     }
     if (bunny) mark('M-8 23 Q-4 29 0 23 Q5 29 8 23', line, 2.4)
-    else if (ink) mark('M-6 23Q1 27 8 21', line, 2.3)
+    else if (ink || swift) mark('M-6 23Q1 27 8 21', line, 2.3)
     else {
       path('M-9 22Q0 25 10 20Q6 34 -3 30Z', '#842031', line, 2)
       oval(2, 27, 4, 1.7, '#ff958a')
@@ -232,7 +233,14 @@ module.exports = function makeSheet(style) {
       oval(0, -5, 17, 11, gold, line)
     })
   }
-  function head(w, blink, back) {
+  function head(w, blink, back, flick) {
+    // 侠影发带的二次摆动移到帽尖，头部加速后飘带延迟回弹。
+    if (swift)
+      at(2, -72, 0.11 * sin(w) + 0.23 * flick, () => {
+        path(`M0 0Q25 -14 52 3Q73 16 95 4L84 19L95 22Q71 33 46 18Q20 4 0 14Z`, dark)
+        path(`M0 0Q27 -14 54 3Q72 12 92 5Q73 21 52 13Q25 0 0 8Z`, red, null)
+        mark('M19 -3Q36 -4 54 7', gold, 2.7)
+      })
     if (bunny) ears(w)
     if (ink) pony(w)
     if (ink) {
@@ -302,7 +310,8 @@ module.exports = function makeSheet(style) {
       release = throwing ? pulse(0.406, 0.082) : 0
     const follow = throwing ? pulse(0.55, 0.145) : 0
     const blink = back ? 0 : pulse(0.65, 0.025)
-    const lean = -7 * wind + 6 * release + 2 * follow
+    const flick = swift ? follow - wind + 0.26 * sin(2 * w - 0.5) : 0
+    const lean = (-7 * wind + 6 * release + 2 * follow) * (swift ? 1.32 : 1)
     const rise = 3 * sin(2 * w) + 6 * wind - 5 * release
     for (const side of [-1, 1]) {
       at(
@@ -329,11 +338,11 @@ module.exports = function makeSheet(style) {
         arm(-1, -51 - 12 * release, 70 - 11 * wind, 0, w, false)
         arm(1, hx, hy, 0.32 + wind * 0.59, w, false)
       } else arm(1, 46, 71 + sin(w) * 2, 0, w, false)
-      if (back) at(0, 36, 0, () => scarf(w, release, true))
+      if (back) at(0, 36, 0, () => scarf(w - 0.65 * flick, release + 0.95 * flick, true))
       path('M-49 32 Q-3 52 48 32L44 51Q-3 68 -46 49Z', red)
       mark('M-32 44Q-11 56 19 48', light, 4)
       at(lean * 0.6, bunny ? 3 : -1, 0.052 * sin(w) - 0.11 * wind + 0.088 * release, () =>
-        head(w, blink, back),
+        head(w, blink, back, flick),
       )
       if (!back) arm(-1, hx, hy, -0.45 + 0.09 * cos(w), w, true)
       // 第 9 帧释放飞刀，与战斗内核的 0.375 出手时刻一致。

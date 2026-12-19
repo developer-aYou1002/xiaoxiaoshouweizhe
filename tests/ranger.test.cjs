@@ -49,7 +49,7 @@ test('同场切换赤焰游侠造型，验证营地、战斗、结算和正式�
   const tap = (k) => p.tap('[data-do="' + k + '"]')
   async function compare() {
     const images = new Set()
-    for (const i of [0, 1, 2, 3, 4, 5, 6]) {
+    for (const i of [0, 1, 2, 3, 4, 5, 6, 7]) {
       await p.tap('#models button[value="' + i + '"]')
       images.add(
         await p.evaluate(() => {
@@ -60,7 +60,7 @@ test('同场切换赤焰游侠造型，验证营地、战斗、结算和正式�
         }),
       )
     }
-    a.equal(images.size, 7)
+    a.equal(images.size, 8)
   }
   a.equal(await p.getAttribute('#models [aria-pressed=true]', 'value'), '4')
   await compare()
@@ -75,14 +75,14 @@ test('同场切换赤焰游侠造型，验证营地、战斗、结算和正式�
   a.equal(await p.evaluate(() => localStorage.getItem('little-guards-v1')), null)
   a.deepEqual(errors, [])
 })
-test('2D 三套逐帧检查透明边距、画面变化与脚底位置', async (t) => {
+test('2D 四套逐帧检查透明边距、画面变化与脚底位置', async (t) => {
   const browser = await chromium.launch({ channel: 'chrome' })
   t.after(() => browser.close())
   const page = await browser.newPage()
   await page.addScriptTag({
     content: 'var module={};' + require('node:fs').readFileSync('赤焰游侠/二维.js', 'utf8'),
   })
-  for (const i of [4, 5, 6]) {
+  for (const i of [4, 5, 6, 7]) {
     const result = await page.evaluate((style) => {
       const sheet = module.exports(style)
       const data = sheet.getContext('2d').getImageData(0, 0, sheet.width, sheet.height).data
@@ -111,4 +111,48 @@ test('2D 三套逐帧检查透明边距、画面变化与脚底位置', async (t
     a.equal(result[2].length, 1)
     a.ok(result[2][0] > 210 && result[2][0] < 222)
   }
+})
+test('全场 2D 四类敌人和五章首领的步态、攻墙、受击及倒地', async (t) => {
+  const browser = await chromium.launch({ channel: 'chrome' })
+  t.after(() => browser.close())
+  const p = await browser.newPage()
+  await p.addScriptTag({
+    content: 'var module={};' + require('node:fs').readFileSync('赤焰游侠/怪物.js', 'utf8'),
+  })
+  const result = await p.evaluate(() => {
+    const render = module.exports()
+    const poses = new Set(),
+      clips = []
+    for (let i = 0; i < 9; i++) {
+      const e = { kind: ['normal', 'runner', 'guard'][i] || 'elite', boss: i >= 4 ? String(i) : null }
+      for (let state = 0; state < 4; state++) {
+        const frames = new Set()
+        for (let k = 0; k < 24; k++) {
+          const frame = render(
+            { ...e, hit: state === 3 ? 0.19 : 0, dead: state === 2 },
+            i - 4,
+            state % 3,
+            k / 24,
+          )
+          const data = frame.getContext('2d').getImageData(0, 0, 160, 160).data
+          let hash = 0
+          for (let j = 3; j < data.length; j += 4)
+            if (data[j]) {
+              const x = (j >> 2) % 160,
+                y = j >> 2
+              if (x === 0 || x === 159 || y < 160 || y >= 159 * 160) {
+                clips.push([i, state, k])
+                break
+              }
+              hash = (hash * 31 + data[j - 3]) | 0
+            }
+          frames.add(hash)
+          if (k === 0) poses.add(hash)
+        }
+        if (frames.size < 12) throw Error([i, state, frames.size])
+      }
+    }
+    return [poses.size, clips]
+  })
+  a.deepEqual(result, [36, []])
 })

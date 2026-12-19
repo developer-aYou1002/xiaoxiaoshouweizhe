@@ -17,7 +17,7 @@ module.exports = async function selectModel(urls, change) {
     bar.querySelectorAll('button').forEach((el, i) => el.setAttribute('aria-pressed', String(i === value)))
     const previous = vectorSheet
     vectorSheet = value >= 4 ? require('./二维')(value) : null
-    change(vectorSheet || sheets[value - 1] || null)
+    change(vectorSheet || sheets[value - 1] || null, value === 7 ? require('./怪物')() : null)
     if (previous) previous.width = 0
   }
   bar.onclick = (e) => {
@@ -25,5 +25,5 @@ module.exports = async function selectModel(urls, change) {
     if (el) choose(Number(el.value))
   }
   const requested = Number(location.hash.slice(1))
-  choose(location.hash && Number.isInteger(requested) && requested >= 0 && requested <= 6 ? requested : 4)
+  choose(location.hash && Number.isInteger(requested) && requested >= 0 && requested <= 7 ? requested : 4)
 }

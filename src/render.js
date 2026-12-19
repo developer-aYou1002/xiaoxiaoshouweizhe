@@ -6,7 +6,8 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
   let time = 0,
     rapid = 0
   c.scale(2, 2)
-  let ranger = null
+  let ranger = null,
+    monsters = null
   function hero(h, row, x, y, size, k, face = 1) {
     c.save()
     c.translate(x, y)
@@ -60,7 +61,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       c.stroke()
     }
   }
-  function sprite(row, k, x, y, size, scale = 1) {
+  function sprite(row, k, x, y, size, scale = 1, frame = null) {
     c.save()
     c.translate(x, y)
     c.scale(scale, scale)
@@ -73,6 +74,11 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     c.scale(1, 0.37)
     rect(-size, -size, size * 2, size * 2, 0, sh)
     c.restore()
+    if (frame) {
+      c.drawImage(frame, -size / 2, -size / 2, size, size)
+      c.restore()
+      return
+    }
     const model = row < 2 && ranger
     const z = model ? model.width / 24 : row >= 8 ? 160 : 192
     c.drawImage(
@@ -134,6 +140,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       e.y - 3 * Math.sin(recoil * pi),
       size,
       e.dead ? 1 - 0.45 * k : 1,
+      monsters && monsters(e, b.chapter, mode, k),
     )
     if ((frost > 0 || e.freeze > 0 || (b.special > 0 && b.h === 1)) && !e.dead)
       poly(
@@ -151,7 +158,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       )
     if (e.y > 58 && !e.dead && (e.hp < e.max || e.big)) {
       let w = e.big ? 46 : 27,
-        y = e.y - size * 0.401
+        y = e.y - size * (monsters ? 0.47 : 0.401) - (monsters ? 4 : 0)
       rect(e.x - w / 2, y, w, 4.5, 2, '#300e12', '#ffeb95', 0.55)
       rect(
         e.x - w / 2 + 0.7,
@@ -546,7 +553,8 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     terrain,
     draw,
     lobby,
-    setRanger(sheet) {
+    setRanger(sheet, enemies) {
+      monsters = enemies
       ranger = sheet
     },
   }

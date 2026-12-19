@@ -21,7 +21,7 @@ async function build() {
     }).outputFiles[0].text
     const bar = demo
       ? '<div id="models" aria-label="赤焰游侠试装">' +
-        ['原版', '3D A 尖帽', '3D B 灵狐', '3D C 幼龙', '2D D 焰心', '2D E 绒兔', '2D F 侠影']
+        ['原版', '3D A 尖帽', '3D B 灵狐', '3D C 幼龙', '2D D 焰心', '2D E 绒兔', '2D F 侠影', '全场2D']
           .map((name, i) => `<button value="${i}">${name}</button>`)
           .join('') +
         '</div>'

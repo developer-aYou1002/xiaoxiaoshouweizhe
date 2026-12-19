@@ -366,8 +366,8 @@ async function init() {
   R.heroes.forEach((_, i) => heroes.push(view.icon(i)))
   R.weapons.forEach((_, i) => arms.push(view.icon(null, i)))
   if (RANGER_DEMO) {
-    await require('../赤焰游侠/切换')(outfits, (sheet) => {
-      view.setRanger(sheet)
+    await require('../赤焰游侠/切换')(outfits, (sheet, monsters) => {
+      view.setRanger(sheet, monsters)
       heroes[0] = view.icon(0)
       if (ui.classList.contains('home')) camp()
       else if (b) view.draw(b)

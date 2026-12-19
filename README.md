@@ -66,3 +66,5 @@ npm start
 用 `npm run render:ranger` 重新烘焙三套 Three.js 模型。每套图集前两行为 48 帧营地待机，后两行分别为 24 帧攻击与 24 帧战场待机。运行 `npm run build` 生成离线试装页和游戏主页。
 
 2D 版由 `赤焰游侠/二维.js` 用 Canvas 路径逐帧绘制。仅在试装页选中时创建当前造型的图集，沿用 48 帧营地待机、24 帧投掷和 24 帧战场待机。更新路径后执行 `npm run build` 即可。
+
+[全场 2D 试装](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html#7) 使用焰心的兜帽、侠影的飘带动作和新的投掷重心。普通怪、快跑怪、盾卫、精英及五章首领由 `赤焰游侠/怪物.js` 依战斗状态绘制。点其他造型即可切回原有怪物。战场背景、数值和存档规则保持不变。
