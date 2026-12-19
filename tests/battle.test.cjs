@@ -80,3 +80,17 @@ test('战斧回旋，剑气宽斩，飞刀穿透、分裂和元素联动', () =>
     if (!w) a.ok(split && shock && blast)
   }
 })
+test('五章末波保留首领名称，普通关没有首领', () => {
+  for (let chapter = 0; chapter < 5; chapter++) {
+    for (const last of [false, true]) {
+      const s = R.fresh()
+      s.cleared = 20 * chapter + (last ? 19 : 18)
+      const b = B.battle(s)
+      b.spawned = b.limit - 1
+      b.time = b.duration
+      advance(b, 0.01)
+      const final = b.foes.find((e) => e.id === b.limit - 1)
+      a.equal(final.boss, last ? R.bosses[chapter] : null)
+    }
+  }
+})

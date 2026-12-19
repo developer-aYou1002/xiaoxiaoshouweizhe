@@ -84,7 +84,7 @@ function battle(s, rng = Math.random) {
 }
 function spawn(b, y) {
   const id = b.spawned++,
-    boss = b.boss && id === b.limit - 1
+    boss = id === b.limit - 1 ? b.boss : null
   const big = !!boss || id % 12 === 7
   const kind = big
     ? 'elite'

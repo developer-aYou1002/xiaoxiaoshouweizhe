@@ -743,7 +743,7 @@ aside:not(:empty) {
         return b2;
       }
       function spawn(b2, y) {
-        const id = b2.spawned++, boss = b2.boss && id === b2.limit - 1;
+        const id = b2.spawned++, boss = id === b2.limit - 1 ? b2.boss : null;
         const big = !!boss || id % 12 === 7;
         const kind = big ? "elite" : ["normal", "runner", "normal", "guard", "normal", "runner", "normal"][(id + b2.stage) % 7];
         const x = y > 0 ? [72, 180, 287, 115, 226, 321][id] : 40 + (id * 101 + b2.stage * 37) % 280;
