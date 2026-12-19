@@ -61,6 +61,8 @@ npm start
 
 [手机试装入口](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html) · [本地试装](http://127.0.0.1:4173/ranger.html)
 
-顶部可切换原版、尖帽、灵狐和幼龙。试装页使用与正式版相同的战斗、关卡与强化逻辑。每次刷新从第一关开始，进度仅存于页面内存。造型只改变赤焰游侠，正式版不加载试装图集。
+顶部第一排是 2D 版 [焰心](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html#4)、[绒兔](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html#5) 和 [侠影](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html#6)，第二排是 3D 版尖帽、灵狐和幼龙。点击左侧可切回原版。试装页使用与正式版相同的战斗、关卡与强化逻辑。每次刷新从第一关开始，进度仅存于页面内存。造型只改变赤焰游侠，正式版不加载试装图集。
 
 用 `npm run render:ranger` 重新烘焙三套 Three.js 模型。每套图集前两行为 48 帧营地待机，后两行分别为 24 帧攻击与 24 帧战场待机。运行 `npm run build` 生成离线试装页和游戏主页。
+
+2D 版由 `赤焰游侠/二维.js` 用 Canvas 路径逐帧绘制。仅在试装页选中时创建当前造型的图集，沿用 48 帧营地待机、24 帧投掷和 24 帧战场待机。更新路径后执行 `npm run build` 即可。

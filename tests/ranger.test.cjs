@@ -49,7 +49,7 @@ test('同场切换赤焰游侠造型，验证营地、战斗、结算和正式�
   const tap = (k) => p.tap('[data-do="' + k + '"]')
   async function compare() {
     const images = new Set()
-    for (const i of [0, 1, 2, 3]) {
+    for (const i of [0, 1, 2, 3, 4, 5, 6]) {
       await p.tap('#models button[value="' + i + '"]')
       images.add(
         await p.evaluate(() => {
@@ -60,8 +60,9 @@ test('同场切换赤焰游侠造型，验证营地、战斗、结算和正式�
         }),
       )
     }
-    a.equal(images.size, 4)
+    a.equal(images.size, 7)
   }
+  a.equal(await p.getAttribute('#models [aria-pressed=true]', 'value'), '4')
   await compare()
   await tap('start')
   await p.evaluate(() => advance(8))
@@ -73,4 +74,41 @@ test('同场切换赤焰游侠造型，验证营地、战斗、结算和正式�
   a.match(await p.innerText('article'), /第 2 关/)
   a.equal(await p.evaluate(() => localStorage.getItem('little-guards-v1')), null)
   a.deepEqual(errors, [])
+})
+test('2D 三套逐帧检查透明边距、画面变化与脚底位置', async (t) => {
+  const browser = await chromium.launch({ channel: 'chrome' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.addScriptTag({
+    content: 'var module={};' + require('node:fs').readFileSync('赤焰游侠/二维.js', 'utf8'),
+  })
+  for (const i of [4, 5, 6]) {
+    const result = await page.evaluate((style) => {
+      const sheet = module.exports(style)
+      const data = sheet.getContext('2d').getImageData(0, 0, sheet.width, sheet.height).data
+      const frames = new Set()
+      let margin = 256,
+        feet = new Set()
+      for (let k = 0; k < 96; k++) {
+        let hash = 0,
+          foot = 0
+        for (let y = 0; y < 256; y++)
+          for (let x = 0; x < 256; x++) {
+            const at = 4 * ((Math.floor(k / 24) * 256 + y) * sheet.width + (k % 24) * 256 + x)
+            if (data[at + 3] > 20) {
+              margin = Math.min(margin, x, y, 255 - x, 255 - y)
+              foot = y
+              hash = (hash * 31 + data[at]) | 0
+            }
+          }
+        frames.add(hash)
+        feet.add(foot)
+      }
+      return [margin, frames.size, [...feet]]
+    }, i)
+    a.ok(result[0] >= 4, JSON.stringify(result))
+    a.equal(result[1], 96)
+    a.equal(result[2].length, 1)
+    a.ok(result[2][0] > 210 && result[2][0] < 222)
+  }
 })

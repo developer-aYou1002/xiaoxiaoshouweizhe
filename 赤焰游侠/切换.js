@@ -9,13 +9,21 @@ module.exports = async function selectModel(urls, change) {
     }),
   )
   const bar = document.querySelector('#models')
+  // 只保留一张二维图集，切换到其他版本时允许浏览器回收。
+  let active, vectorSheet
   function choose(value) {
+    if (active === value) return
+    active = value
     bar.querySelectorAll('button').forEach((el, i) => el.setAttribute('aria-pressed', String(i === value)))
-    change(sheets[value - 1] || null)
+    const previous = vectorSheet
+    vectorSheet = value >= 4 ? require('./二维')(value) : null
+    change(vectorSheet || sheets[value - 1] || null)
+    if (previous) previous.width = 0
   }
   bar.onclick = (e) => {
     const el = e.target.closest('button')
     if (el) choose(Number(el.value))
   }
-  choose(1)
+  const requested = Number(location.hash.slice(1))
+  choose(location.hash && Number.isInteger(requested) && requested >= 0 && requested <= 6 ? requested : 4)
 }
