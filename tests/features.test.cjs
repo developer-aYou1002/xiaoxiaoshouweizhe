@@ -240,3 +240,23 @@ test('章节重玩有独立选卡、兵器和奖励，不改主线或重复发�
   a.deepEqual(s.master, [0, 0, 0])
   a.equal(T.replay(s, 0).stage, 1)
 })
+test('每日同日同规则，首胜只领取一次，次日刷新且主线不变', () => {
+  const D = require('../src/daily'),
+    s = R.fresh()
+  for (const [date, gold] of [
+    [1, 300],
+    [1, 0],
+    [2, 300],
+  ]) {
+    const now = new Date(2026, 0, date),
+      b = D.enter(s, now)
+    a.deepEqual(b.foes, D.enter(s, now).foes)
+    a.ok(Object.values(b.evo).some(Boolean))
+    b.state = 'won'
+    a.equal(T.settle(s, b), gold)
+    a.equal(T.settle(s, b), false)
+  }
+  a.equal(s.gold, 600)
+  a.equal(s.cleared, 0)
+  a.deepEqual(s.cards, {})
+})

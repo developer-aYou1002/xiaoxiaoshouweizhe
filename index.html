@@ -472,55 +472,6 @@ aside:not(:empty) {
     }
   };
 
-  // src/evolution.js
-  var require_evolution = __commonJS({
-    "src/evolution.js"(exports, module) {
-      var R2 = require_campaign();
-      var paths = [
-        ["fire", "burn", "blast", ["\u70C8\u7130\u98DE\u5200", "\u7194\u5CA9\u6218\u65A7", "\u708E\u9633\u5251\u9635"], "\u547D\u4E2D\u7559\u4E0B\u71C3\u70E7\u533A\uFF0C\u6301\u7EED\u707C\u70E7\u9644\u8FD1\u654C\u4EBA"],
-        ["ice", "ice", "pierce", ["\u6781\u5BD2\u98DE\u5200", "\u971C\u7259\u5DE8\u65A7", "\u51B0\u6676\u5251\u6C14"], "\u7A7F\u900F\u65F6\u7206\u53D1\u51B0\u523A\uFF0C\u51BB\u7ED3\u5468\u56F4\u654C\u4EBA"],
-        ["storm", "shock", "split", ["\u96F7\u9706\u98DE\u5200", "\u98CE\u66B4\u788E\u65A7", "\u5929\u96F7\u5251\u5F71"], "\u5206\u88C2\u6B66\u5668\u989D\u5916\u4F20\u5BFC\u4E24\u6B21\u95EA\u7535"],
-        ["orbit", "multi", "return", ["\u4E07\u5203\u5F52\u5B97", "\u73AF\u661F\u6218\u65A7", "\u4E07\u5251\u5F52\u5B97\u9635"], "\u6BCF\u516D\u8F6E\u53EC\u51FA\u516D\u67C4\u73AF\u7ED5\u5175\u5668\uFF0C\u968F\u540E\u9F50\u5C04"],
-        ["shadow", "speed", "power", ["\u6697\u5F71\u98DE\u5200", "\u6697\u5F71\u5DE8\u65A7", "\u6697\u5F71\u98DE\u5251"], "\u66B4\u51FB\u540E\u751F\u6210\u8FFD\u8E2A\u5F71\u5203\uFF0C\u51B7\u5374 0.6 \u79D2"]
-      ];
-      function active(cards2) {
-        return Object.fromEntries(paths.map(([id, x, y]) => [id, !!(cards2[x] && cards2[y])]));
-      }
-      function book(s2) {
-        return paths.map(
-          ([, x, y, names, desc]) => '<div class="row ' + (s2.cards[x] && s2.cards[y] ? "grade2" : "") + '"><em>' + (s2.cards[x] && s2.cards[y] ? "\u5DF2\u8FDB\u5316" : "\u5F85\u7EC4\u5408") + "</em>" + names[s2.weapon] + "<small>" + [x, y].map((k) => (s2.cards[k] ? "\u2713 " : "\u25CB ") + R2.cards[k][s2.weapon]).join(" \uFF0B ") + "<br>" + desc + "</small></div>"
-        ).join("");
-      }
-      function hint(s2, key) {
-        return paths.filter(([, x, y]) => [x, y].includes(key) && !s2.cards[key]).map(([, x, y, names]) => {
-          const other = key === x ? y : x;
-          return '<small class="recipe">' + (s2.cards[other] ? "\u2726 \u672C\u6B21\u8FDB\u5316" : "\u914D\u5408" + R2.cards[other][s2.weapon] + " \u2192 ") + names[s2.weapon] + "</small>";
-        }).join("");
-      }
-      function ground(b2, dt, hurt) {
-        for (const pool of b2.pools) {
-          pool.left -= dt;
-          pool.tick -= dt;
-          if (pool.tick > 0) continue;
-          pool.tick = 0.4;
-          for (const e of b2.foes)
-            if (!e.dead && e.y >= 15 && Math.hypot(pool.x - e.x, pool.y - e.y) <= pool.radius) {
-              if (pool.ice) e.freeze = Math.max(e.freeze, 0.45);
-              hurt(b2, e, b2.p.dmg * (pool.ice ? 0.4 : 0.24));
-            }
-        }
-        if (b2.pools.length) b2.pools = b2.pools.filter((p) => p.left > 0);
-      }
-      function field(b2, e, ice) {
-        const key = ice ? "nextIce" : "nextFire";
-        if (b2[key] > b2.time) return;
-        b2[key] = b2.time + (ice ? 1.2 : 0.55);
-        b2.pools.push({ x: e.x, y: e.y, ice, left: ice ? 0.36 : 1.8, radius: ice ? 60 : 47, tick: 0 });
-      }
-      module.exports = { active, book, hint, ground, field, paths };
-    }
-  });
-
   // src/monsters.js
   var require_monsters = __commonJS({
     "src/monsters.js"(exports, module) {
@@ -663,6 +614,46 @@ aside:not(:empty) {
     }
   });
 
+  // src/report.js
+  var require_report = __commonJS({
+    "src/report.js"(exports, module) {
+      var damage = { wall: "\u57CE\u9632\u8BBE\u65BD", weapon: "\u6B66\u5668\u76F4\u51FB", effect: "\u5143\u7D20\u4E0E\u8054\u52A8", bolt: "\u843D\u96F7", hero: "\u7EDD\u6280\u76F4\u4F24" };
+      var loss = { siege: "\u8FDC\u7A0B\u653B\u57CE", contact: "\u8FD1\u8EAB\u649E\u5899", boss: "\u9996\u9886\u653B\u51FB" };
+      var sum = (values) => Object.values(values).reduce((a, v) => a + v, 0);
+      function create() {
+        const empty = (labels) => Object.fromEntries(Object.keys(labels).map((k) => [k, 0]));
+        return { damage: empty(damage), loss: empty(loss), casts: [0, 0, 0, 0] };
+      }
+      function valid(report2) {
+        return !!report2 && Object.entries(create()).every(
+          ([key, group]) => Object.keys(group).every(
+            (id) => id === "wall" && report2[key]?.[id] === void 0 || Number.isSafeInteger(report2[key]?.[id]) && report2[key][id] >= 0
+          )
+        );
+      }
+      function strike(b2, n, key) {
+        const amount = Math.round(n * (1 - b2.p.resist - (key === "siege" ? b2.p.shelter : 0)));
+        const absorbed = Math.min(b2.shield, amount);
+        b2.shield -= absorbed;
+        const taken = Math.min(b2.life, amount - absorbed);
+        b2.report.loss[key] += taken;
+        b2.life -= taken;
+      }
+      function show(r) {
+        if (!valid(r)) return "";
+        function bars(names, values) {
+          const total = sum(values) || 1;
+          return Object.entries(names).filter(([id]) => values[id]).map(([id, name]) => {
+            const pct = Math.round(values[id] * 100 / total);
+            return '<div class="meter"><span>' + name + '</span><progress max="' + total + '" value="' + values[id] + '"></progress><span>' + values[id] + " \xB7 " + pct + "%</span></div>";
+          }).join("");
+        }
+        return '<details class="report"><summary>\u6218\u62A5\u3000\u8F93\u51FA ' + sum(r.damage) + " \xB7 \u9632\u7EBF\u53D7\u635F " + sum(r.loss) + "</summary>" + bars(damage, r.damage) + "<small>\u91CA\u653E\u6B21\u6570\u3000" + ["\u75BE\u5C04", "\u51B0\u5C01", "\u843D\u96F7", "\u7EDD\u6280"].map((name, i) => name + " " + r.casts[i]).join(" \xB7 ") + "<br>\u589E\u76CA\u671F\u95F4\u7684\u6B66\u5668\u4F24\u5BB3\u8BA1\u5165\u6B66\u5668\u76F4\u51FB\u3002</small>" + bars(loss, r.loss) + "</details>";
+      }
+      module.exports = { create, valid, strike, show };
+    }
+  });
+
   // src/workshop.js
   var require_workshop = __commonJS({
     "src/workshop.js"(exports, module) {
@@ -744,272 +735,6 @@ aside:not(:empty) {
     }
   });
 
-  // src/report.js
-  var require_report = __commonJS({
-    "src/report.js"(exports, module) {
-      var damage = { wall: "\u57CE\u9632\u8BBE\u65BD", weapon: "\u6B66\u5668\u76F4\u51FB", effect: "\u5143\u7D20\u4E0E\u8054\u52A8", bolt: "\u843D\u96F7", hero: "\u7EDD\u6280\u76F4\u4F24" };
-      var loss = { siege: "\u8FDC\u7A0B\u653B\u57CE", contact: "\u8FD1\u8EAB\u649E\u5899", boss: "\u9996\u9886\u653B\u51FB" };
-      var sum = (values) => Object.values(values).reduce((a, v) => a + v, 0);
-      function create() {
-        const empty = (labels) => Object.fromEntries(Object.keys(labels).map((k) => [k, 0]));
-        return { damage: empty(damage), loss: empty(loss), casts: [0, 0, 0, 0] };
-      }
-      function valid(report2) {
-        return !!report2 && Object.entries(create()).every(
-          ([key, group]) => Object.keys(group).every(
-            (id) => id === "wall" && report2[key]?.[id] === void 0 || Number.isSafeInteger(report2[key]?.[id]) && report2[key][id] >= 0
-          )
-        );
-      }
-      function strike(b2, n, key) {
-        const amount = Math.round(n * (1 - b2.p.resist - (key === "siege" ? b2.p.shelter : 0)));
-        const absorbed = Math.min(b2.shield, amount);
-        b2.shield -= absorbed;
-        const taken = Math.min(b2.life, amount - absorbed);
-        b2.report.loss[key] += taken;
-        b2.life -= taken;
-      }
-      function show(r) {
-        if (!valid(r)) return "";
-        function bars(names, values) {
-          const total = sum(values) || 1;
-          return Object.entries(names).filter(([id]) => values[id]).map(([id, name]) => {
-            const pct = Math.round(values[id] * 100 / total);
-            return '<div class="meter"><span>' + name + '</span><progress max="' + total + '" value="' + values[id] + '"></progress><span>' + values[id] + " \xB7 " + pct + "%</span></div>";
-          }).join("");
-        }
-        return '<details class="report"><summary>\u6218\u62A5\u3000\u8F93\u51FA ' + sum(r.damage) + " \xB7 \u9632\u7EBF\u53D7\u635F " + sum(r.loss) + "</summary>" + bars(damage, r.damage) + "<small>\u91CA\u653E\u6B21\u6570\u3000" + ["\u75BE\u5C04", "\u51B0\u5C01", "\u843D\u96F7", "\u7EDD\u6280"].map((name, i) => name + " " + r.casts[i]).join(" \xB7 ") + "<br>\u589E\u76CA\u671F\u95F4\u7684\u6B66\u5668\u4F24\u5BB3\u8BA1\u5165\u6B66\u5668\u76F4\u51FB\u3002</small>" + bars(loss, r.loss) + "</details>";
-      }
-      module.exports = { create, valid, strike, show };
-    }
-  });
-
-  // src/campaign.js
-  var require_campaign = __commonJS({
-    "src/campaign.js"(exports, module) {
-      var chapters = ["\u9752\u98CE\u8425\u5730", "\u8D64\u971E\u5CE1\u8C37", "\u5BD2\u661F\u96EA\u539F", "\u7FE1\u7FE0\u5E7D\u6797", "\u6C38\u591C\u738B\u5EAD"];
-      var bosses = ["\u94C1\u89D2\u914B\u957F", "\u7194\u5CA9\u9886\u4E3B", "\u971C\u7532\u5DE8\u4EBA", "\u8346\u68D8\u738B", "\u6C38\u591C\u9B54\u541B"];
-      var weapons = [
-        ["\u98DE\u5200", 0, "\u9AD8\u901F\u6247\u5C04\uFF0C\u9002\u5408\u5206\u88C2\u548C\u8FDE\u9501"],
-        ["\u6218\u65A7", 20, "\u65CB\u8F6C\u5F80\u8FD4\uFF0C\u8D2F\u7A7F\u5E76\u9707\u9000\u654C\u7FA4"],
-        ["\u5B9D\u5251", 40, "\u5BBD\u5E45\u5251\u6C14\uFF0C\u6A2A\u626B\u591A\u540D\u654C\u4EBA"]
-      ];
-      var heroes2 = [
-        ["\u8D64\u7130\u6E38\u4FA0", 0, "\u653B\u901F\u63D0\u9AD8 15%\uFF0C\u6BCF\u4E94\u6B21\u9F50\u5C04\u8FFD\u52A0\u4E00\u679A", "\u72C2\u66B4\u8FDE\u5C04", "\u6301\u7EED 5 \u79D2\uFF0C\u53CC\u500D\u653B\u901F\uFF0C\u989D\u5916\u4E24\u679A\u5E76\u707C\u70E7"],
-        ["\u5BD2\u971C\u6CD5\u5E08", 10, "\u547D\u4E2D\u51CF\u901F 40%", "\u6781\u5BD2\u9886\u57DF", "\u5168\u573A\u51BB\u7ED3 5 \u79D2\uFF0C\u51BB\u7ED3\u76EE\u6807\u627F\u53D7\u53CC\u500D\u4F24\u5BB3"],
-        ["\u96F7\u9706\u9A91\u58EB", 30, "\u547D\u4E2D\u6709 30% \u6982\u7387\u89E6\u53D1\u8FDE\u9501\u95EA\u7535", "\u96F7\u9706\u98CE\u66B4", "\u8FDE\u7EED\u56DB\u6B21\u8F70\u51FB\u5168\u573A"],
-        ["\u6697\u5F71\u523A\u5BA2", 50, "\u66B4\u51FB\u7387\u63D0\u9AD8 20%", "\u5E7B\u5F71\u53CC\u751F", "\u53EC\u5524\u4E24\u540D\u5206\u8EAB\u534F\u52A9\u653B\u51FB 7 \u79D2"],
-        ["\u68EE\u6797\u7CBE\u7075", 70, "\u547D\u4E2D\u9644\u52A0\u6301\u7EED\u6BD2\u4F24", "\u8346\u68D8\u9886\u57DF", "\u7F20\u7ED5\u5E76\u6301\u7EED\u4F24\u5BB3\u5168\u573A\u654C\u4EBA 6 \u79D2"],
-        ["\u6DF1\u6E0A\u9886\u4E3B", 90, "\u6BCF\u6B21\u51FB\u6740\u589E\u52A0\u672C\u5173\u653B\u51FB\uFF0C\u6700\u591A\u53E0\u52A0 50 \u6B21", "\u6DF1\u6E0A\u9ED1\u6D1E", "\u7275\u5F15\u654C\u4EBA\u5E76\u6301\u7EED\u9020\u6210\u8303\u56F4\u4F24\u5BB3 6 \u79D2"]
-      ];
-      var upgrades2 = {
-        power: ["\u57FA\u7840\u653B\u51FB", "\u6BCF\u7EA7 +10%", 30],
-        speed: ["\u653B\u51FB\u901F\u5EA6", "\u6BCF\u7EA7 +5%", 20],
-        crit: ["\u66B4\u51FB\u7387", "\u6BCF\u7EA7 +2%", 20],
-        burst: ["\u66B4\u51FB\u4F24\u5BB3", "\u6BCF\u7EA7 +10%", 20],
-        hp: ["\u9632\u7EBF\u751F\u547D", "\u6BCF\u7EA7 +120", 30],
-        gold: ["\u91D1\u5E01\u6536\u76CA", "\u6BCF\u7EA7 +6%", 15],
-        luck: ["\u5E78\u8FD0", "\u63D0\u9AD8\u7A00\u6709\u548C\u53F2\u8BD7\u5F3A\u5316\u51FA\u73B0\u7387", 10],
-        refresh: ["\u5237\u65B0\u673A\u4F1A", "\u6BCF\u6B21\u9009\u5361\u989D\u5916\u5237\u65B0\u4E00\u6B21", 3],
-        hero: ["\u89D2\u8272\u4FEE\u70BC", "\u5F53\u524D\u89D2\u8272\u4F24\u5BB3 +8%\uFF0C\u6280\u80FD\u51B7\u5374\u7F29\u77ED 3%", 10],
-        weapon: ["\u6B66\u5668\u7CBE\u953B", "\u5F53\u524D\u6B66\u5668\u4F24\u5BB3 +9%\uFF0C\u6BCF\u4E94\u7EA7\u589E\u52A0\u4E00\u679A", 10]
-      };
-      var cards2 = {
-        multi: ["\u591A\u91CD\u6295\u63B7", "\u65CB\u65A7\u9F50\u53D1", "\u5E76\u884C\u5251\u6C14", "\u6BCF\u8F6E\u989D\u5916\u53D1\u5C04\u4E00\u679A", 0, 4],
-        speed: ["\u6781\u901F\u6295\u63B7", "\u75BE\u98CE\u6218\u65A7", "\u75BE\u98CE\u5251\u8BC0", "\u653B\u901F +18%", 0, 4],
-        power: ["\u950B\u5229\u5200\u5C16", "\u91CD\u5203", "\u5251\u5FC3", "\u4F24\u5BB3 +25%", 0, 6],
-        pierce: ["\u900F\u9AA8", "\u7834\u7532", "\u7834\u9635", "\u989D\u5916\u7A7F\u900F\u4E24\u4E2A\u654C\u4EBA", 1, 3],
-        split: ["\u5206\u88C2\u98DE\u5200", "\u788E\u5203", "\u5251\u5F71", "\u547D\u4E2D\u540E\u5206\u88C2\u51FA\u4E24\u679A\u5C0F\u578B\u6B66\u5668", 1, 2],
-        burn: ["\u70C8\u7130\u98DE\u5200", "\u7194\u5CA9\u65A7", "\u708E\u9633\u5251", "\u9020\u6210\u6301\u7EED\u707C\u70E7", 0, 3],
-        ice: ["\u971C\u5203", "\u51B0\u5C01\u65A7", "\u5BD2\u661F\u5251", "\u51CF\u901F\u5E76\u6982\u7387\u51BB\u7ED3\uFF0C\u51B0\u51BB\u65F6\u66B4\u51FB\u52A0\u500D", 1, 3],
-        shock: ["\u96F7\u94FE", "\u96F7\u9524", "\u5954\u96F7\u5251", "\u547D\u4E2D\u89E6\u53D1\u8FDE\u9501\u95EA\u7535\uFF0C\u5347\u7EA7\u5EF6\u957F\u94FE\u6761", 2, 3],
-        blast: ["\u7206\u7834\u5200", "\u7206\u88C2\u65A7", "\u7206\u708E\u5251", "\u547D\u4E2D\u9020\u6210\u8303\u56F4\u7206\u70B8", 2, 3],
-        return: ["\u56DE\u6536\u98DE\u5200", "\u56DE\u65CB\u5207\u5272", "\u98DE\u5251\u5F52\u5B97", "\u56DE\u7A0B\u518D\u6B21\u6740\u4F24\uFF0C\u6218\u65A7\u56DE\u7A0B\u4F24\u5BB3\u7FFB\u500D", 2, 1],
-        bounce: ["\u6298\u5C04", "\u8DF3\u65A7", "\u6298\u5149", "\u89E6\u78B0\u4FA7\u5899\u5F39\u5C04\u4E00\u6B21", 1, 2],
-        nova: ["\u4E07\u5203\u9F50\u53D1", "\u98CE\u66B4\u65A7\u9635", "\u4E07\u5251\u5F52\u5B97", "\u6BCF\u4E94\u6B21\u9F50\u5C04\u8FFD\u52A0\u73AF\u5F62\u653B\u51FB", 2, 1],
-        vortex: ["\u65E0\u5C3D\u56DE\u65CB", "\u5730\u88C2\u91CD\u51FB", "\u5929\u96F7\u5251\u9635", "\u98DE\u5200\u65E0\u9650\u7A7F\u900F\uFF0C\u6218\u65A7\u9707\u6655\uFF0C\u5B9D\u5251\u5F15\u96F7", 2, 1]
-      };
-      var master = ["\u950B\u8292 \xB7 \u6C38\u4E45\u4F24\u5BB3 +5%", "\u8FC5\u6377 \xB7 \u6C38\u4E45\u653B\u901F +3%", "\u6D1E\u5BDF \xB7 \u6C38\u4E45\u66B4\u51FB +2%"];
-      function fresh() {
-        return {
-          version: 1,
-          cleared: 0,
-          gold: 0,
-          hero: 0,
-          weapon: 0,
-          locked: false,
-          levels: {},
-          cards: {},
-          master: [0, 0, 0],
-          pending: null,
-          auto: false,
-          muted: true,
-          round: 1,
-          rev: 0
-        };
-      }
-      function chapter(s2) {
-        return Math.floor(Math.min(s2.cleared, 99) / 20);
-      }
-      function unlocked(s2, list, i) {
-        return !!list[i] && (s2.round > 1 || s2.cleared >= list[i][1]);
-      }
-      function select(s2, h, w) {
-        if (s2.pending || s2.cleared === 100 || !unlocked(s2, heroes2, h) || !unlocked(s2, weapons, w) || s2.locked && s2.weapon !== w)
-          return false;
-        s2.hero = h;
-        s2.weapon = w;
-        return true;
-      }
-      function key(s2, id) {
-        return id === "hero" ? id + s2.hero : id === "weapon" ? id + s2.weapon : id;
-      }
-      function level(s2, id) {
-        return s2.levels[key(s2, id)] || 0;
-      }
-      function price(s2, id) {
-        return Math.round((id === "refresh" ? 250 : 55) * (1 + level(s2, id) * 0.52) ** 1.65);
-      }
-      function buy(s2, id) {
-        if (!Object.hasOwn(upgrades2, id) || level(s2, id) >= upgrades2[id][2] || s2.gold < price(s2, id)) return false;
-        s2.gold -= price(s2, id);
-        s2.levels[key(s2, id)] = level(s2, id) + 1;
-        return true;
-      }
-      function draw(s2, rng) {
-        const pool = Object.keys(cards2).filter((id) => (s2.cards[id] || 0) < cards2[id][5]);
-        const result = [];
-        while (result.length < 3) {
-          const weights = pool.map(
-            (id) => [10, 5 + level(s2, "luck") * 0.4, 2 + level(s2, "luck") * 0.55][cards2[id][4]]
-          );
-          let n = rng() * weights.reduce((a, b2) => a + b2);
-          let idx = weights.findIndex((v) => (n -= v) < 0);
-          result.push(pool.splice(idx, 1)[0]);
-        }
-        return result;
-      }
-      function begin(s2) {
-        if (s2.pending || s2.cleared >= 100) return null;
-        s2.locked = true;
-        return { stage: s2.cleared + 1, paid: false };
-      }
-      function settle(s2, b2, rng = Math.random) {
-        if (!b2 || b2.paid || !["won", "lost"].includes(b2.state) || s2.pending || b2.stage !== s2.cleared + 1)
-          return false;
-        b2.paid = true;
-        const win = b2.state === "won";
-        const coins2 = Math.round(
-          (b2.coins + (win ? 80 + b2.stage : Math.min(45, Math.floor(b2.time)))) * (1 + 0.06 * level(s2, "gold")) * (win ? b2.bonus ?? 1 : 1)
-        );
-        require_guide().remember(s2, b2);
-        if (b2.report) s2.report = b2.report;
-        s2.gold += coins2;
-        if (win) {
-          s2.cleared++;
-          const end = s2.cleared % 20 === 0;
-          s2.pending = { options: end ? [0, 1, 2] : draw(s2, rng), left: end ? 0 : 1 + level(s2, "refresh"), coins: coins2 };
-        }
-        return coins2;
-      }
-      function reroll(s2, rng = Math.random) {
-        if (!s2.pending?.left) return false;
-        s2.pending.left--;
-        s2.pending.options = draw(s2, rng);
-        return true;
-      }
-      function choose(s2, id) {
-        if (!s2.pending?.options.includes(id)) return false;
-        if (s2.cleared % 20 === 0) {
-          s2.master[id]++;
-          s2.locked = false;
-          s2.cards = {};
-        } else s2.cards[id] = (s2.cards[id] || 0) + 1;
-        require_guide().remember(s2);
-        s2.pending = null;
-        return true;
-      }
-      function nextRound(s2) {
-        if (s2.cleared !== 100 || s2.pending) return false;
-        s2.round++;
-        s2.cleared = 0;
-        return true;
-      }
-      function validate(s2) {
-        const count = (n) => Number.isSafeInteger(n) && n >= 0;
-        if (!s2 || s2.version !== 1 || ![s2.gold, s2.cleared, s2.round, s2.rev, s2.hero, s2.weapon].every(count) || !s2.round || s2.cleared > 100)
-          return false;
-        if (!unlocked(s2, weapons, s2.weapon) || !unlocked(s2, heroes2, s2.hero) || ![s2.locked, s2.auto, s2.muted].every((x) => typeof x === "boolean"))
-          return false;
-        if (!Array.isArray(s2.master) || s2.master.length !== 3 || !s2.master.every(count)) return false;
-        if (!s2.cards || !s2.levels || typeof s2.cards !== "object" || typeof s2.levels !== "object") return false;
-        for (const [k, n] of Object.entries(s2.cards))
-          if (!count(n) || !Object.hasOwn(cards2, k) || n > cards2[k][5]) return false;
-        for (const [k, n] of Object.entries(s2.levels)) {
-          const base = k.replace(/[0-9]+$/, "");
-          if (!count(n) || !Object.hasOwn(upgrades2, base) || n > upgrades2[base][2]) return false;
-        }
-        if (!require_trials().valid(s2)) return false;
-        if (s2.tier !== void 0 && ![0, 1, 2].includes(s2.tier)) return false;
-        if (!require_workshop().valid(s2)) return false;
-        if (s2.found !== void 0 && (!Array.isArray(s2.found) || s2.found.some((x) => typeof x !== "string")))
-          return false;
-        if (s2.report !== void 0 && !require_report().valid(s2.report)) return false;
-        if (s2.pending === null) return true;
-        const { left, options, coins: coins2 } = s2.pending;
-        if (!s2.cleared || !count(left) || !count(coins2) || !Array.isArray(options) || options.length !== 3 || new Set(options).size !== 3)
-          return false;
-        return options.every(
-          (x) => s2.cleared % 20 === 0 ? [0, 1, 2].includes(x) : typeof x === "string" && Object.hasOwn(cards2, x)
-        );
-      }
-      var slot = "little-guards-v1";
-      function load(storage2) {
-        for (const name of [slot, slot + "-backup"]) {
-          try {
-            const data = JSON.parse(storage2.getItem(name));
-            if (validate(data)) return data;
-          } catch {
-          }
-        }
-        return fresh();
-      }
-      function save2(s2, storage2) {
-        if (!validate(s2)) throw Error("\u8FDB\u5EA6\u5F02\u5E38\uFF0C\u5DF2\u505C\u6B62\u5199\u5165");
-        const current = load(storage2);
-        if (current.rev !== s2.rev) throw Error("\u5176\u4ED6\u7A97\u53E3\u5DF2\u66F4\u65B0\u8FDB\u5EA6\uFF0C\u8BF7\u5237\u65B0");
-        if (s2.rev) storage2.setItem(slot + "-backup", JSON.stringify(current));
-        storage2.setItem(slot, JSON.stringify({ ...s2, rev: s2.rev + 1 }));
-        s2.rev++;
-      }
-      module.exports = {
-        chapters,
-        bosses,
-        weapons,
-        heroes: heroes2,
-        upgrades: upgrades2,
-        cards: cards2,
-        master,
-        fresh,
-        chapter,
-        unlocked,
-        select,
-        level,
-        price,
-        buy,
-        begin,
-        settle,
-        draw,
-        reroll,
-        choose,
-        nextRound,
-        validate,
-        load,
-        save: save2
-      };
-    }
-  });
-
   // src/waves.js
   var require_waves = __commonJS({
     "src/waves.js"(exports, module) {
@@ -1084,7 +809,7 @@ aside:not(:empty) {
         const grace = info.chapter > 0 ? [0.62, 0.76, 0.89][level] ?? 1 : 1;
         return campaign * chapter * grace * (1 + 0.55 * (round - 1));
       }
-      function battle(s2, rng = Math.random) {
+      function battle(s2, rng = Math.random, mod = {}) {
         const ticket = R2.begin(s2);
         if (!ticket) return null;
         const info = stageInfo(ticket.stage), p = stats2(s2);
@@ -1126,7 +851,8 @@ aside:not(:empty) {
           special: 0,
           charge: 0,
           pulse: 0,
-          scale: enemyScale(info, s2.round) * require_trials().tier(s2)[1],
+          speedFactor: mod.speed ?? 1,
+          scale: (mod.hp ?? 1) * enemyScale(info, s2.round) * require_trials().tier(s2)[1],
           bonus: require_trials().tier(s2)[2],
           evo: Evo2.active(s2.cards),
           pools: [],
@@ -1162,7 +888,7 @@ aside:not(:empty) {
           phase: b2.rng(),
           hit: 0,
           dead: 0,
-          speed: (boss ? 34 : big ? 32 : kind === "runner" ? 68 : 39) + b2.chapter * 2,
+          speed: ((boss ? 34 : big ? 32 : kind === "runner" ? 68 : 39) + b2.chapter * 2) * b2.speedFactor,
           attack: 0,
           freeze: 0,
           chill: 0,
@@ -1583,6 +1309,7 @@ aside:not(:empty) {
       }
       function settle(s2, b2, rng = Math.random) {
         if (!b2 || b2.paid || !["won", "lost"].includes(b2.state) || !b2.mode) return false;
+        if (b2.mode === "daily") return require_daily().finish(s2, b2);
         const won = b2.state === "won";
         const i = b2.chapter, r = s2.replays?.[i];
         if (!r || b2.stage !== 20 * i + r.cleared + 1 || r.pending) return false;
@@ -1609,6 +1336,7 @@ aside:not(:empty) {
       }
       function valid(s2) {
         const { cards: cards2 } = require_campaign();
+        if (s2.daily !== void 0 && (!Number.isInteger(s2.daily) || s2.daily < 0)) return false;
         if (s2.replays === void 0) return true;
         return !!s2.replays && typeof s2.replays === "object" && !Array.isArray(s2.replays) && Object.entries(s2.replays).every(
           ([key, r]) => /^[0-4]$/.test(key) && r && Number.isInteger(r.cleared) && r.cleared >= 0 && r.cleared < 20 && [0, 1, 2].includes(r.weapon) && r.cards && typeof r.cards === "object" && Object.entries(r.cards).every(
@@ -1616,6 +1344,334 @@ aside:not(:empty) {
           ) && (r.pending === null || Array.isArray(r.pending) && r.pending.length === 3 && r.pending.every((id) => Object.hasOwn(cards2, id)))
         );
       }
+    }
+  });
+
+  // src/campaign.js
+  var require_campaign = __commonJS({
+    "src/campaign.js"(exports, module) {
+      var chapters = ["\u9752\u98CE\u8425\u5730", "\u8D64\u971E\u5CE1\u8C37", "\u5BD2\u661F\u96EA\u539F", "\u7FE1\u7FE0\u5E7D\u6797", "\u6C38\u591C\u738B\u5EAD"];
+      var bosses = ["\u94C1\u89D2\u914B\u957F", "\u7194\u5CA9\u9886\u4E3B", "\u971C\u7532\u5DE8\u4EBA", "\u8346\u68D8\u738B", "\u6C38\u591C\u9B54\u541B"];
+      var weapons = [
+        ["\u98DE\u5200", 0, "\u9AD8\u901F\u6247\u5C04\uFF0C\u9002\u5408\u5206\u88C2\u548C\u8FDE\u9501"],
+        ["\u6218\u65A7", 20, "\u65CB\u8F6C\u5F80\u8FD4\uFF0C\u8D2F\u7A7F\u5E76\u9707\u9000\u654C\u7FA4"],
+        ["\u5B9D\u5251", 40, "\u5BBD\u5E45\u5251\u6C14\uFF0C\u6A2A\u626B\u591A\u540D\u654C\u4EBA"]
+      ];
+      var heroes2 = [
+        ["\u8D64\u7130\u6E38\u4FA0", 0, "\u653B\u901F\u63D0\u9AD8 15%\uFF0C\u6BCF\u4E94\u6B21\u9F50\u5C04\u8FFD\u52A0\u4E00\u679A", "\u72C2\u66B4\u8FDE\u5C04", "\u6301\u7EED 5 \u79D2\uFF0C\u53CC\u500D\u653B\u901F\uFF0C\u989D\u5916\u4E24\u679A\u5E76\u707C\u70E7"],
+        ["\u5BD2\u971C\u6CD5\u5E08", 10, "\u547D\u4E2D\u51CF\u901F 40%", "\u6781\u5BD2\u9886\u57DF", "\u5168\u573A\u51BB\u7ED3 5 \u79D2\uFF0C\u51BB\u7ED3\u76EE\u6807\u627F\u53D7\u53CC\u500D\u4F24\u5BB3"],
+        ["\u96F7\u9706\u9A91\u58EB", 30, "\u547D\u4E2D\u6709 30% \u6982\u7387\u89E6\u53D1\u8FDE\u9501\u95EA\u7535", "\u96F7\u9706\u98CE\u66B4", "\u8FDE\u7EED\u56DB\u6B21\u8F70\u51FB\u5168\u573A"],
+        ["\u6697\u5F71\u523A\u5BA2", 50, "\u66B4\u51FB\u7387\u63D0\u9AD8 20%", "\u5E7B\u5F71\u53CC\u751F", "\u53EC\u5524\u4E24\u540D\u5206\u8EAB\u534F\u52A9\u653B\u51FB 7 \u79D2"],
+        ["\u68EE\u6797\u7CBE\u7075", 70, "\u547D\u4E2D\u9644\u52A0\u6301\u7EED\u6BD2\u4F24", "\u8346\u68D8\u9886\u57DF", "\u7F20\u7ED5\u5E76\u6301\u7EED\u4F24\u5BB3\u5168\u573A\u654C\u4EBA 6 \u79D2"],
+        ["\u6DF1\u6E0A\u9886\u4E3B", 90, "\u6BCF\u6B21\u51FB\u6740\u589E\u52A0\u672C\u5173\u653B\u51FB\uFF0C\u6700\u591A\u53E0\u52A0 50 \u6B21", "\u6DF1\u6E0A\u9ED1\u6D1E", "\u7275\u5F15\u654C\u4EBA\u5E76\u6301\u7EED\u9020\u6210\u8303\u56F4\u4F24\u5BB3 6 \u79D2"]
+      ];
+      var upgrades2 = {
+        power: ["\u57FA\u7840\u653B\u51FB", "\u6BCF\u7EA7 +10%", 30],
+        speed: ["\u653B\u51FB\u901F\u5EA6", "\u6BCF\u7EA7 +5%", 20],
+        crit: ["\u66B4\u51FB\u7387", "\u6BCF\u7EA7 +2%", 20],
+        burst: ["\u66B4\u51FB\u4F24\u5BB3", "\u6BCF\u7EA7 +10%", 20],
+        hp: ["\u9632\u7EBF\u751F\u547D", "\u6BCF\u7EA7 +120", 30],
+        gold: ["\u91D1\u5E01\u6536\u76CA", "\u6BCF\u7EA7 +6%", 15],
+        luck: ["\u5E78\u8FD0", "\u63D0\u9AD8\u7A00\u6709\u548C\u53F2\u8BD7\u5F3A\u5316\u51FA\u73B0\u7387", 10],
+        refresh: ["\u5237\u65B0\u673A\u4F1A", "\u6BCF\u6B21\u9009\u5361\u989D\u5916\u5237\u65B0\u4E00\u6B21", 3],
+        hero: ["\u89D2\u8272\u4FEE\u70BC", "\u5F53\u524D\u89D2\u8272\u4F24\u5BB3 +8%\uFF0C\u6280\u80FD\u51B7\u5374\u7F29\u77ED 3%", 10],
+        weapon: ["\u6B66\u5668\u7CBE\u953B", "\u5F53\u524D\u6B66\u5668\u4F24\u5BB3 +9%\uFF0C\u6BCF\u4E94\u7EA7\u589E\u52A0\u4E00\u679A", 10]
+      };
+      var cards2 = {
+        multi: ["\u591A\u91CD\u6295\u63B7", "\u65CB\u65A7\u9F50\u53D1", "\u5E76\u884C\u5251\u6C14", "\u6BCF\u8F6E\u989D\u5916\u53D1\u5C04\u4E00\u679A", 0, 4],
+        speed: ["\u6781\u901F\u6295\u63B7", "\u75BE\u98CE\u6218\u65A7", "\u75BE\u98CE\u5251\u8BC0", "\u653B\u901F +18%", 0, 4],
+        power: ["\u950B\u5229\u5200\u5C16", "\u91CD\u5203", "\u5251\u5FC3", "\u4F24\u5BB3 +25%", 0, 6],
+        pierce: ["\u900F\u9AA8", "\u7834\u7532", "\u7834\u9635", "\u989D\u5916\u7A7F\u900F\u4E24\u4E2A\u654C\u4EBA", 1, 3],
+        split: ["\u5206\u88C2\u98DE\u5200", "\u788E\u5203", "\u5251\u5F71", "\u547D\u4E2D\u540E\u5206\u88C2\u51FA\u4E24\u679A\u5C0F\u578B\u6B66\u5668", 1, 2],
+        burn: ["\u70C8\u7130\u98DE\u5200", "\u7194\u5CA9\u65A7", "\u708E\u9633\u5251", "\u9020\u6210\u6301\u7EED\u707C\u70E7", 0, 3],
+        ice: ["\u971C\u5203", "\u51B0\u5C01\u65A7", "\u5BD2\u661F\u5251", "\u51CF\u901F\u5E76\u6982\u7387\u51BB\u7ED3\uFF0C\u51B0\u51BB\u65F6\u66B4\u51FB\u52A0\u500D", 1, 3],
+        shock: ["\u96F7\u94FE", "\u96F7\u9524", "\u5954\u96F7\u5251", "\u547D\u4E2D\u89E6\u53D1\u8FDE\u9501\u95EA\u7535\uFF0C\u5347\u7EA7\u5EF6\u957F\u94FE\u6761", 2, 3],
+        blast: ["\u7206\u7834\u5200", "\u7206\u88C2\u65A7", "\u7206\u708E\u5251", "\u547D\u4E2D\u9020\u6210\u8303\u56F4\u7206\u70B8", 2, 3],
+        return: ["\u56DE\u6536\u98DE\u5200", "\u56DE\u65CB\u5207\u5272", "\u98DE\u5251\u5F52\u5B97", "\u56DE\u7A0B\u518D\u6B21\u6740\u4F24\uFF0C\u6218\u65A7\u56DE\u7A0B\u4F24\u5BB3\u7FFB\u500D", 2, 1],
+        bounce: ["\u6298\u5C04", "\u8DF3\u65A7", "\u6298\u5149", "\u89E6\u78B0\u4FA7\u5899\u5F39\u5C04\u4E00\u6B21", 1, 2],
+        nova: ["\u4E07\u5203\u9F50\u53D1", "\u98CE\u66B4\u65A7\u9635", "\u4E07\u5251\u5F52\u5B97", "\u6BCF\u4E94\u6B21\u9F50\u5C04\u8FFD\u52A0\u73AF\u5F62\u653B\u51FB", 2, 1],
+        vortex: ["\u65E0\u5C3D\u56DE\u65CB", "\u5730\u88C2\u91CD\u51FB", "\u5929\u96F7\u5251\u9635", "\u98DE\u5200\u65E0\u9650\u7A7F\u900F\uFF0C\u6218\u65A7\u9707\u6655\uFF0C\u5B9D\u5251\u5F15\u96F7", 2, 1]
+      };
+      var master = ["\u950B\u8292 \xB7 \u6C38\u4E45\u4F24\u5BB3 +5%", "\u8FC5\u6377 \xB7 \u6C38\u4E45\u653B\u901F +3%", "\u6D1E\u5BDF \xB7 \u6C38\u4E45\u66B4\u51FB +2%"];
+      function fresh() {
+        return {
+          version: 1,
+          cleared: 0,
+          gold: 0,
+          hero: 0,
+          weapon: 0,
+          locked: false,
+          levels: {},
+          cards: {},
+          master: [0, 0, 0],
+          pending: null,
+          auto: false,
+          muted: true,
+          round: 1,
+          rev: 0
+        };
+      }
+      function chapter(s2) {
+        return Math.floor(Math.min(s2.cleared, 99) / 20);
+      }
+      function unlocked(s2, list, i) {
+        return !!list[i] && (s2.round > 1 || s2.cleared >= list[i][1]);
+      }
+      function select(s2, h, w) {
+        if (s2.pending || s2.cleared === 100 || !unlocked(s2, heroes2, h) || !unlocked(s2, weapons, w) || s2.locked && s2.weapon !== w)
+          return false;
+        s2.hero = h;
+        s2.weapon = w;
+        return true;
+      }
+      function key(s2, id) {
+        return id === "hero" ? id + s2.hero : id === "weapon" ? id + s2.weapon : id;
+      }
+      function level(s2, id) {
+        return s2.levels[key(s2, id)] || 0;
+      }
+      function price(s2, id) {
+        return Math.round((id === "refresh" ? 250 : 55) * (1 + level(s2, id) * 0.52) ** 1.65);
+      }
+      function buy(s2, id) {
+        if (!Object.hasOwn(upgrades2, id) || level(s2, id) >= upgrades2[id][2] || s2.gold < price(s2, id)) return false;
+        s2.gold -= price(s2, id);
+        s2.levels[key(s2, id)] = level(s2, id) + 1;
+        return true;
+      }
+      function draw(s2, rng) {
+        const pool = Object.keys(cards2).filter((id) => (s2.cards[id] || 0) < cards2[id][5]);
+        const result = [];
+        while (result.length < 3) {
+          const weights = pool.map(
+            (id) => [10, 5 + level(s2, "luck") * 0.4, 2 + level(s2, "luck") * 0.55][cards2[id][4]]
+          );
+          let n = rng() * weights.reduce((a, b2) => a + b2);
+          let idx = weights.findIndex((v) => (n -= v) < 0);
+          result.push(pool.splice(idx, 1)[0]);
+        }
+        return result;
+      }
+      function begin(s2) {
+        if (s2.pending || s2.cleared >= 100) return null;
+        s2.locked = true;
+        return { stage: s2.cleared + 1, paid: false };
+      }
+      function settle(s2, b2, rng = Math.random) {
+        if (!b2 || b2.paid || !["won", "lost"].includes(b2.state) || s2.pending || b2.stage !== s2.cleared + 1)
+          return false;
+        b2.paid = true;
+        const win = b2.state === "won";
+        const coins2 = Math.round(
+          (b2.coins + (win ? 80 + b2.stage : Math.min(45, Math.floor(b2.time)))) * (1 + 0.06 * level(s2, "gold")) * (win ? b2.bonus ?? 1 : 1)
+        );
+        require_guide().remember(s2, b2);
+        if (b2.report) s2.report = b2.report;
+        s2.gold += coins2;
+        if (win) {
+          s2.cleared++;
+          const end = s2.cleared % 20 === 0;
+          s2.pending = { options: end ? [0, 1, 2] : draw(s2, rng), left: end ? 0 : 1 + level(s2, "refresh"), coins: coins2 };
+        }
+        return coins2;
+      }
+      function reroll(s2, rng = Math.random) {
+        if (!s2.pending?.left) return false;
+        s2.pending.left--;
+        s2.pending.options = draw(s2, rng);
+        return true;
+      }
+      function choose(s2, id) {
+        if (!s2.pending?.options.includes(id)) return false;
+        if (s2.cleared % 20 === 0) {
+          s2.master[id]++;
+          s2.locked = false;
+          s2.cards = {};
+        } else s2.cards[id] = (s2.cards[id] || 0) + 1;
+        require_guide().remember(s2);
+        s2.pending = null;
+        return true;
+      }
+      function nextRound(s2) {
+        if (s2.cleared !== 100 || s2.pending) return false;
+        s2.round++;
+        s2.cleared = 0;
+        return true;
+      }
+      function validate(s2) {
+        const count = (n) => Number.isSafeInteger(n) && n >= 0;
+        if (!s2 || s2.version !== 1 || ![s2.gold, s2.cleared, s2.round, s2.rev, s2.hero, s2.weapon].every(count) || !s2.round || s2.cleared > 100)
+          return false;
+        if (!unlocked(s2, weapons, s2.weapon) || !unlocked(s2, heroes2, s2.hero) || ![s2.locked, s2.auto, s2.muted].every((x) => typeof x === "boolean"))
+          return false;
+        if (!Array.isArray(s2.master) || s2.master.length !== 3 || !s2.master.every(count)) return false;
+        if (!s2.cards || !s2.levels || typeof s2.cards !== "object" || typeof s2.levels !== "object") return false;
+        for (const [k, n] of Object.entries(s2.cards))
+          if (!count(n) || !Object.hasOwn(cards2, k) || n > cards2[k][5]) return false;
+        for (const [k, n] of Object.entries(s2.levels)) {
+          const base = k.replace(/[0-9]+$/, "");
+          if (!count(n) || !Object.hasOwn(upgrades2, base) || n > upgrades2[base][2]) return false;
+        }
+        if (!require_trials().valid(s2)) return false;
+        if (s2.tier !== void 0 && ![0, 1, 2].includes(s2.tier)) return false;
+        if (!require_workshop().valid(s2)) return false;
+        if (s2.found !== void 0 && (!Array.isArray(s2.found) || s2.found.some((x) => typeof x !== "string")))
+          return false;
+        if (s2.report !== void 0 && !require_report().valid(s2.report)) return false;
+        if (s2.pending === null) return true;
+        const { left, options, coins: coins2 } = s2.pending;
+        if (!s2.cleared || !count(left) || !count(coins2) || !Array.isArray(options) || options.length !== 3 || new Set(options).size !== 3)
+          return false;
+        return options.every(
+          (x) => s2.cleared % 20 === 0 ? [0, 1, 2].includes(x) : typeof x === "string" && Object.hasOwn(cards2, x)
+        );
+      }
+      var slot = "little-guards-v1";
+      function load(storage2) {
+        for (const name of [slot, slot + "-backup"]) {
+          try {
+            const data = JSON.parse(storage2.getItem(name));
+            if (validate(data)) return data;
+          } catch {
+          }
+        }
+        return fresh();
+      }
+      function save2(s2, storage2) {
+        if (!validate(s2)) throw Error("\u8FDB\u5EA6\u5F02\u5E38\uFF0C\u5DF2\u505C\u6B62\u5199\u5165");
+        const current = load(storage2);
+        if (current.rev !== s2.rev) throw Error("\u5176\u4ED6\u7A97\u53E3\u5DF2\u66F4\u65B0\u8FDB\u5EA6\uFF0C\u8BF7\u5237\u65B0");
+        if (s2.rev) storage2.setItem(slot + "-backup", JSON.stringify(current));
+        storage2.setItem(slot, JSON.stringify({ ...s2, rev: s2.rev + 1 }));
+        s2.rev++;
+      }
+      module.exports = {
+        chapters,
+        bosses,
+        weapons,
+        heroes: heroes2,
+        upgrades: upgrades2,
+        cards: cards2,
+        master,
+        fresh,
+        chapter,
+        unlocked,
+        select,
+        level,
+        price,
+        buy,
+        begin,
+        settle,
+        draw,
+        reroll,
+        choose,
+        nextRound,
+        validate,
+        load,
+        save: save2
+      };
+    }
+  });
+
+  // src/evolution.js
+  var require_evolution = __commonJS({
+    "src/evolution.js"(exports, module) {
+      var R2 = require_campaign();
+      var paths = [
+        ["fire", "burn", "blast", ["\u70C8\u7130\u98DE\u5200", "\u7194\u5CA9\u6218\u65A7", "\u708E\u9633\u5251\u9635"], "\u547D\u4E2D\u7559\u4E0B\u71C3\u70E7\u533A\uFF0C\u6301\u7EED\u707C\u70E7\u9644\u8FD1\u654C\u4EBA"],
+        ["ice", "ice", "pierce", ["\u6781\u5BD2\u98DE\u5200", "\u971C\u7259\u5DE8\u65A7", "\u51B0\u6676\u5251\u6C14"], "\u7A7F\u900F\u65F6\u7206\u53D1\u51B0\u523A\uFF0C\u51BB\u7ED3\u5468\u56F4\u654C\u4EBA"],
+        ["storm", "shock", "split", ["\u96F7\u9706\u98DE\u5200", "\u98CE\u66B4\u788E\u65A7", "\u5929\u96F7\u5251\u5F71"], "\u5206\u88C2\u6B66\u5668\u989D\u5916\u4F20\u5BFC\u4E24\u6B21\u95EA\u7535"],
+        ["orbit", "multi", "return", ["\u4E07\u5203\u5F52\u5B97", "\u73AF\u661F\u6218\u65A7", "\u4E07\u5251\u5F52\u5B97\u9635"], "\u6BCF\u516D\u8F6E\u53EC\u51FA\u516D\u67C4\u73AF\u7ED5\u5175\u5668\uFF0C\u968F\u540E\u9F50\u5C04"],
+        ["shadow", "speed", "power", ["\u6697\u5F71\u98DE\u5200", "\u6697\u5F71\u5DE8\u65A7", "\u6697\u5F71\u98DE\u5251"], "\u66B4\u51FB\u540E\u751F\u6210\u8FFD\u8E2A\u5F71\u5203\uFF0C\u51B7\u5374 0.6 \u79D2"]
+      ];
+      function active(cards2) {
+        return Object.fromEntries(paths.map(([id, x, y]) => [id, !!(cards2[x] && cards2[y])]));
+      }
+      function book(s2) {
+        return paths.map(
+          ([, x, y, names, desc]) => '<div class="row ' + (s2.cards[x] && s2.cards[y] ? "grade2" : "") + '"><em>' + (s2.cards[x] && s2.cards[y] ? "\u5DF2\u8FDB\u5316" : "\u5F85\u7EC4\u5408") + "</em>" + names[s2.weapon] + "<small>" + [x, y].map((k) => (s2.cards[k] ? "\u2713 " : "\u25CB ") + R2.cards[k][s2.weapon]).join(" \uFF0B ") + "<br>" + desc + "</small></div>"
+        ).join("");
+      }
+      function hint(s2, key) {
+        return paths.filter(([, x, y]) => [x, y].includes(key) && !s2.cards[key]).map(([, x, y, names]) => {
+          const other = key === x ? y : x;
+          return '<small class="recipe">' + (s2.cards[other] ? "\u2726 \u672C\u6B21\u8FDB\u5316" : "\u914D\u5408" + R2.cards[other][s2.weapon] + " \u2192 ") + names[s2.weapon] + "</small>";
+        }).join("");
+      }
+      function ground(b2, dt, hurt) {
+        for (const pool of b2.pools) {
+          pool.left -= dt;
+          pool.tick -= dt;
+          if (pool.tick > 0) continue;
+          pool.tick = 0.4;
+          for (const e of b2.foes)
+            if (!e.dead && e.y >= 15 && Math.hypot(pool.x - e.x, pool.y - e.y) <= pool.radius) {
+              if (pool.ice) e.freeze = Math.max(e.freeze, 0.45);
+              hurt(b2, e, b2.p.dmg * (pool.ice ? 0.4 : 0.24));
+            }
+        }
+        if (b2.pools.length) b2.pools = b2.pools.filter((p) => p.left > 0);
+      }
+      function field(b2, e, ice) {
+        const key = ice ? "nextIce" : "nextFire";
+        if (b2[key] > b2.time) return;
+        b2[key] = b2.time + (ice ? 1.2 : 0.55);
+        b2.pools.push({ x: e.x, y: e.y, ice, left: ice ? 0.36 : 1.8, radius: ice ? 60 : 47, tick: 0 });
+      }
+      module.exports = { active, book, hint, ground, field, paths };
+    }
+  });
+
+  // src/daily.js
+  var require_daily = __commonJS({
+    "src/daily.js"(exports, module) {
+      var Evo2 = require_evolution();
+      var R2 = require_campaign();
+      function today(s2, now = /* @__PURE__ */ new Date()) {
+        const day = now.getFullYear() * 1e4 + (now.getMonth() + 1) * 100 + now.getDate();
+        let seed = day;
+        const rng = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
+        for (let i = 0; i < 4; i++) rng();
+        const path = Evo2.paths[Math.floor(rng() * Evo2.paths.length)];
+        const type = Math.floor(rng() * 3);
+        const label = ["\u75BE\u884C \xB7 \u79FB\u901F +20%", "\u539A\u7532 \xB7 \u751F\u547D +25%", "\u91CD\u70AE \xB7 \u653B\u57CE\u4F24\u5BB3 +40%"][type];
+        const stage = R2.chapter(s2) * 20 + 1 + Math.floor(rng() * 4);
+        return { day, rng, path, type, label, stage };
+      }
+      function enter(s2, now) {
+        if (s2.pending) return null;
+        const { day, rng, path, type, label, stage } = today(s2, now);
+        const b2 = require_battle().battle(
+          { ...s2, cleared: stage - 1, cards: { [path[1]]: 1, [path[2]]: 1 } },
+          rng,
+          { speed: type === 0 ? 1.2 : 1, hp: type === 1 ? 1.25 : 1 }
+        );
+        b2.mode = "daily";
+        b2.day = day;
+        b2.title = "\u6BCF\u65E5 \xB7 " + label;
+        if (type === 2) b2.siegeDamage = Math.round(b2.siegeDamage * 1.4);
+        return b2;
+      }
+      function menu(s2, btn2) {
+        const { day, path, label } = today(s2);
+        const prize = Math.round(300 * require_trials().tier(s2)[2]);
+        return btn2(
+          "daily",
+          "<em>" + (s2.daily >= day ? "\u4ECA\u65E5\u5DF2\u9886" : "\u9996\u80DC \u25C6 " + prize) + "</em>\u6BCF\u65E5\u6311\u6218<small>" + label + "<br>\u514D\u8D39\u4F53\u9A8C " + path[3][s2.weapon] + " \xB7 \u6BCF\u65E5\u96F6\u70B9\u5237\u65B0</small>",
+          "row grade2"
+        );
+      }
+      function finish(s2, b2) {
+        if (b2.paid || b2.mode !== "daily" || !["won", "lost"].includes(b2.state)) return false;
+        b2.paid = true;
+        require_guide().remember(s2, b2);
+        if (b2.state !== "won" || s2.daily >= b2.day) return 0;
+        s2.daily = b2.day;
+        const gold = Math.round(300 * b2.bonus);
+        s2.gold += gold;
+        return gold;
+      }
+      module.exports = { today, enter, menu, finish };
     }
   });
 
@@ -2166,7 +2222,12 @@ aside:not(:empty) {
             } else if (f.type !== "throw") drawFx(f);
           }
           rect(0, 0, 360, 76, 0, grad(0, 76, "#0e183bd9", "#0e183b00"));
-          words((b2.mode === "replay" ? "\u91CD\u73A9 " : "") + "\u7B2C " + b2.stage + " \u5173", 180, 17, 16);
+          words(
+            (b2.mode === "daily" ? "\u6BCF\u65E5 " : b2.mode === "replay" ? "\u91CD\u73A9 " : "") + "\u7B2C " + b2.stage + " \u5173",
+            180,
+            17,
+            16
+          );
           words("\u25C6 " + b2.coins, 45, 24, 15, gold);
           frame2(99, 30, 162, 14, 6, "#1c243d");
           rect(102, 33, 156 * b2.kills / b2.limit, 8, 4, "#72dc58");
@@ -2298,6 +2359,7 @@ aside:not(:empty) {
   });
 
   // src/main.js
+  var Daily = require_daily();
   var Trials = require_trials();
   var W = require_workshop();
   var Evo = require_evolution();
@@ -2461,7 +2523,7 @@ aside:not(:empty) {
     ui.querySelector(".list").scrollTop = top;
   }
   function trials() {
-    panel("\u6311\u6218\u5927\u5385", Trials.page(s, btn) + Trials.replayMenu(s, btn));
+    panel("\u6311\u6218\u5927\u5385", Trials.page(s, btn) + Daily.menu(s, btn) + Trials.replayMenu(s, btn));
   }
   function workshop(tab = "gear", scroll = 0) {
     panel("\u5B88\u536B\u5DE5\u574A", stats() + W.page(s, tab, btn));
@@ -2562,6 +2624,8 @@ aside:not(:empty) {
     b = null;
     save();
     const text = "<h2>\u7B2C " + fight.stage + " \u5173 \xB7 " + (fight.state === "won" ? "\u80DC\u5229" : "\u5931\u5B88") + "</h2><p>\u83B7\u5F97 \u25C6 " + coins2 + "</p>" + report(fight.report);
+    if (fight.mode === "daily")
+      return panel("\u6BCF\u65E5\u6311\u6218", text, btn("trials", "\u6311\u6218\u5927\u5385") + btn("daily", "\u518D\u6218", "main"));
     return replayPage(fight.chapter, text);
   }
   function resume() {
@@ -2592,6 +2656,9 @@ aside:not(:empty) {
         return map();
       case "upgrade":
         return upgrades();
+      case "daily":
+        b = Daily.enter(s);
+        return resume();
       case "draft": {
         const chapter = Number(key);
         if (Trials.pick(s, chapter, Number(button.dataset.do.split("-")[2]))) save();

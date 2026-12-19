@@ -69,6 +69,7 @@ function replay(s, i, rng = Math.random) {
 }
 function settle(s, b, rng = Math.random) {
   if (!b || b.paid || !['won', 'lost'].includes(b.state) || !b.mode) return false
+  if (b.mode === 'daily') return require('./daily').finish(s, b)
   const won = b.state === 'won'
   const i = b.chapter,
     r = s.replays?.[i]
@@ -97,6 +98,7 @@ function pick(s, i, j) {
 }
 function valid(s) {
   const { cards } = require('./campaign')
+  if (s.daily !== undefined && (!Number.isInteger(s.daily) || s.daily < 0)) return false
   if (s.replays === undefined) return true
   return (
     !!s.replays &&

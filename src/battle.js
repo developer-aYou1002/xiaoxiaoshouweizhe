@@ -69,7 +69,7 @@ function enemyScale(info, round) {
   const grace = info.chapter > 0 ? ([0.62, 0.76, 0.89][level] ?? 1) : 1
   return campaign * chapter * grace * (1 + 0.55 * (round - 1))
 }
-function battle(s, rng = Math.random) {
+function battle(s, rng = Math.random, mod = {}) {
   const ticket = R.begin(s)
   if (!ticket) return null
   const info = stageInfo(ticket.stage),
@@ -112,7 +112,8 @@ function battle(s, rng = Math.random) {
     special: 0,
     charge: 0,
     pulse: 0,
-    scale: enemyScale(info, s.round) * require('./trials').tier(s)[1],
+    speedFactor: mod.speed ?? 1,
+    scale: (mod.hp ?? 1) * enemyScale(info, s.round) * require('./trials').tier(s)[1],
     bonus: require('./trials').tier(s)[2],
     evo: Evo.active(s.cards),
     pools: [],
@@ -151,7 +152,7 @@ function spawn(b, y, lane) {
     phase: b.rng(),
     hit: 0,
     dead: 0,
-    speed: (boss ? 34 : big ? 32 : kind === 'runner' ? 68 : 39) + b.chapter * 2,
+    speed: ((boss ? 34 : big ? 32 : kind === 'runner' ? 68 : 39) + b.chapter * 2) * b.speedFactor,
     attack: 0,
     freeze: 0,
     chill: 0,

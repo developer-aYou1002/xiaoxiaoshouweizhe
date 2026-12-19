@@ -1,3 +1,4 @@
+const Daily = require('./daily')
 const Trials = require('./trials')
 const W = require('./workshop')
 const Evo = require('./evolution')
@@ -189,7 +190,7 @@ function upgrades() {
   ui.querySelector('.list').scrollTop = top
 }
 function trials() {
-  panel('挑战大厅', Trials.page(s, btn) + Trials.replayMenu(s, btn))
+  panel('挑战大厅', Trials.page(s, btn) + Daily.menu(s, btn) + Trials.replayMenu(s, btn))
 }
 function workshop(tab = 'gear', scroll = 0) {
   panel('守卫工坊', stats() + W.page(s, tab, btn))
@@ -329,6 +330,8 @@ function trialResult() {
     coins +
     '</p>' +
     report(fight.report)
+  if (fight.mode === 'daily')
+    return panel('每日挑战', text, btn('trials', '挑战大厅') + btn('daily', '再战', 'main'))
   return replayPage(fight.chapter, text)
 }
 function resume() {
@@ -360,6 +363,9 @@ ui.onclick = (e) => {
       return map()
     case 'upgrade':
       return upgrades()
+    case 'daily':
+      b = Daily.enter(s)
+      return resume()
     case 'draft': {
       const chapter = Number(key)
       if (Trials.pick(s, chapter, Number(button.dataset.do.split('-')[2]))) save()
