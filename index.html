@@ -1032,8 +1032,14 @@ aside:not(:empty) {
         if (i === 0) b2.rapid = 3.8;
         if (i === 1) b2.frost = 3.1;
         if (i === 2)
-          for (const e of b2.foes.filter(active).sort((a, z) => z.y - a.y).slice(0, 7)) {
+          for (const e of b2.foes.filter(active).sort((a, z) => Number(!!z.windup) - Number(!!a.windup) || z.y - a.y).slice(0, 7)) {
             fx(b2, "bolt", e);
+            if (e.windup) {
+              e.windup = 0;
+              e.next = b2.time + 4;
+              e.stun = 1;
+              fx(b2, "interrupt", e);
+            }
             hurt(b2, e, b2.p.dmg * 3.5, true, "bolt");
           }
         fx(b2, "skill", { x: 180, y: 400 }, { i });
@@ -1089,17 +1095,31 @@ aside:not(:empty) {
           fx(b2, "arc", e, { endX: e.x, endY: 451 });
           fx(b2, "wall", { x: e.x, y: 451 }, { n });
         }
-        if (e.next <= b2.time) {
-          e.next = b2.time + 4;
-          if (b2.chapter === 0) e.y = min(424, e.y + 40);
-          if (b2.chapter === 1) strike(b2, 58, "boss");
-          if (b2.chapter === 2) e.armor = 1.5;
-          if (b2.chapter === 3) e.hp = min(e.max, e.hp + 0.045 * e.max);
-          if (b2.chapter === 4) e.speed += 6;
-          fx(b2, "boom", e, { r: 49 });
+        if (e.boss && active(e)) {
+          if (!e.enraged && e.hp <= e.max * 0.5) {
+            e.enraged = true;
+            mobs.addPair(b2, e);
+            e.next = Math.min(e.next, b2.time + 0.4);
+            fx(b2, "rage", e);
+          }
+          if (!e.windup && b2.time >= e.next) e.windup = e.enraged ? 1.3 : 1.9;
+          if (e.windup && (e.windup -= dt) <= 0) {
+            e.windup = 0;
+            e.next = b2.time + (e.enraged ? 2.1 : 3.1);
+            if (b2.chapter === 0) e.dash = 0.35;
+            if (b2.chapter === 1) strike(b2, e.enraged ? 156 : 96, "boss");
+            if (b2.chapter === 2) e.armor = 1.8;
+            if (b2.chapter === 3) e.hp = min(e.max, e.hp + 0.06 * e.max);
+            if (b2.chapter === 4) {
+              e.speed += 9;
+              e.dash = 0.2;
+            }
+            fx(b2, "boom", e, { r: 49 });
+          }
         }
+        e.dash = max(0, (e.dash || 0) - dt);
         e.armor = max(0, (e.armor || 0) - dt);
-        const move = min(424 - e.y, dt * e.speed * (e.chill > 0 ? 0.6 : 1));
+        const move = min(424 - e.y, dt * (e.speed + (e.dash ? 245 : 0)) * (e.chill > 0 ? 0.6 : 1));
         e.phase += move / (e.big ? 22 : 17);
         e.y += move;
         e.x += (e.base + sin(e.phase * 0.78) * (e.kind === "runner" ? 20 : 7) - e.x) * min(1, dt * 6);
@@ -1819,7 +1839,9 @@ aside:not(:empty) {
           }
           const names = ["\u75BE\u5C04", "\u51B0\u5C01", "\u843D\u96F7", R2.heroes[b2.h][3]];
           for (const f of b2.fx) {
-            if (f.type === "heal") words("\u271A", f.x, f.y - f.t * 54, 22, "#68ff99");
+            if (f.type === "interrupt" || f.type === "rage")
+              words(f.type === "rage" ? "\u72C2\u6012 \xB7 \u63F4\u519B" : "\u65BD\u6CD5\u6253\u65AD", 180, 136 - f.t * 55, 18, gold);
+            else if (f.type === "heal") words("\u271A", f.x, f.y - f.t * 54, 22, "#68ff99");
             else if (f.type === "skill") words(names[f.i], 180, 396 - f.t * 70, 21, gold);
             else if (f.type === "boom") {
               const r = f.r * (0.4 + f.t * 1.4);
@@ -1843,7 +1865,17 @@ aside:not(:empty) {
               5,
               ["#da5226", "#d13b14", "#2789ca", "#238654", "#8c45c6"][b2.chapter]
             );
-            words(boss.boss + "  " + Math.ceil(100 * boss.hp / boss.max) + "%", 180, 62, 12);
+            words(
+              (boss.enraged ? "\u2161 " : "\u2160 ") + boss.boss + "  " + Math.ceil(100 * boss.hp / boss.max) + "%",
+              180,
+              62,
+              12
+            );
+          }
+          if (boss?.windup) {
+            const move = ["\u51B2\u950B", "\u9707\u5730", "\u5BD2\u7532", "\u518D\u751F", "\u72C2\u66B4"][b2.chapter];
+            rect(76, 76, 208, 22, 10, "#85203c", "#ffb265");
+            words(move + " " + boss.windup.toFixed(1) + " \u79D2 \xB7 \u843D\u96F7\u53EF\u6253\u65AD", 180, 87, 13);
           }
           const wave = b2.waves[0];
           if (wave && wave.count > 1 && wave.time - b2.time <= 2) {

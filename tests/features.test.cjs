@@ -71,3 +71,29 @@ test('特殊怪治疗、分裂、一次召唤与蓄力爆破', () => {
   B.step(b, 1 / 120)
   a.ok(bomber.dead && b.report.loss.contact > 0)
 })
+test('五章首领半血只召唤一次，落雷打断蓄力，随后能重新施法', () => {
+  for (let i = 0; i < 5; i++) {
+    const s = R.fresh()
+    s.cleared = i * 20 + 19
+    const b = B.battle(s, () => 0.5)
+    b.foes = []
+    b.spawned = b.baseCount - 1
+    b.waves = [b.waves.at(-1)]
+    b.time = b.duration + 0.1
+    B.step(b, 1 / 120)
+    const king = b.foes[0]
+    king.y = 75
+    king.hp = king.max / 2
+    king.next = 0
+    b.aim = { x: 355, y: 446 }
+    advance(b, 0.1)
+    a.ok(king.enraged && king.windup > 0)
+    a.equal(b.limit, b.baseCount + 2)
+    B.trigger(b, 2)
+    a.equal(king.windup, 0)
+    a.equal(king.stun, 1)
+    advance(b, 5.45)
+    a.equal(b.limit, b.baseCount + 2)
+    a.ok([king.dash > 0, b.report.loss.boss > 0, king.armor > 0, king.hp > king.max / 2, king.speed > 42][i])
+  }
+})

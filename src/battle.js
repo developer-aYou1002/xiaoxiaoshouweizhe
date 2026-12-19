@@ -195,9 +195,15 @@ function trigger(b, i) {
   if (i === 2)
     for (const e of b.foes
       .filter(active)
-      .sort((a, z) => z.y - a.y)
+      .sort((a, z) => Number(!!z.windup) - Number(!!a.windup) || z.y - a.y)
       .slice(0, 7)) {
       fx(b, 'bolt', e)
+      if (e.windup) {
+        e.windup = 0
+        e.next = b.time + 4
+        e.stun = 1
+        fx(b, 'interrupt', e)
+      }
       hurt(b, e, b.p.dmg * 3.5, true, 'bolt')
     }
   fx(b, 'skill', { x: 180, y: 400 }, { i })
@@ -253,18 +259,31 @@ function advance(b, e, dt) {
     fx(b, 'arc', e, { endX: e.x, endY: 451 })
     fx(b, 'wall', { x: e.x, y: 451 }, { n })
   }
-  if (e.next <= b.time) {
-    // 五章首领依次具有冲锋、震地、寒甲、再生、狂暴。
-    e.next = b.time + 4
-    if (b.chapter === 0) e.y = min(424, e.y + 40)
-    if (b.chapter === 1) strike(b, 58, 'boss')
-    if (b.chapter === 2) e.armor = 1.5
-    if (b.chapter === 3) e.hp = min(e.max, e.hp + 0.045 * e.max)
-    if (b.chapter === 4) e.speed += 6
-    fx(b, 'boom', e, { r: 49 })
+  if (e.boss && active(e)) {
+    if (!e.enraged && e.hp <= e.max * 0.5) {
+      e.enraged = true
+      mobs.addPair(b, e)
+      e.next = Math.min(e.next, b.time + 0.4)
+      fx(b, 'rage', e)
+    }
+    if (!e.windup && b.time >= e.next) e.windup = e.enraged ? 1.3 : 1.9
+    if (e.windup && (e.windup -= dt) <= 0) {
+      e.windup = 0
+      e.next = b.time + (e.enraged ? 2.1 : 3.1)
+      if (b.chapter === 0) e.dash = 0.35
+      if (b.chapter === 1) strike(b, e.enraged ? 156 : 96, 'boss')
+      if (b.chapter === 2) e.armor = 1.8
+      if (b.chapter === 3) e.hp = min(e.max, e.hp + 0.06 * e.max)
+      if (b.chapter === 4) {
+        e.speed += 9
+        e.dash = 0.2
+      }
+      fx(b, 'boom', e, { r: 49 })
+    }
   }
+  e.dash = max(0, (e.dash || 0) - dt)
   e.armor = max(0, (e.armor || 0) - dt)
-  const move = min(424 - e.y, dt * e.speed * (e.chill > 0 ? 0.6 : 1))
+  const move = min(424 - e.y, dt * (e.speed + (e.dash ? 245 : 0)) * (e.chill > 0 ? 0.6 : 1))
   e.phase += move / (e.big ? 22 : 17)
   e.y += move
   e.x += (e.base + sin(e.phase * 0.78) * (e.kind === 'runner' ? 20 : 7) - e.x) * min(1, dt * 6)

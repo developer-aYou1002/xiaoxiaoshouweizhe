@@ -530,7 +530,9 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     }
     const names = ['疾射', '冰封', '落雷', R.heroes[b.h][3]]
     for (const f of b.fx) {
-      if (f.type === 'heal') words('✚', f.x, f.y - f.t * 54, 22, '#68ff99')
+      if (f.type === 'interrupt' || f.type === 'rage')
+        words(f.type === 'rage' ? '狂怒 · 援军' : '施法打断', 180, 136 - f.t * 55, 18, gold)
+      else if (f.type === 'heal') words('✚', f.x, f.y - f.t * 54, 22, '#68ff99')
       else if (f.type === 'skill') words(names[f.i], 180, 396 - f.t * 70, 21, gold)
       else if (f.type === 'boom') {
         const r = f.r * (0.4 + f.t * 1.4)
@@ -554,7 +556,17 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
         5,
         ['#da5226', '#d13b14', '#2789ca', '#238654', '#8c45c6'][b.chapter],
       )
-      words(boss.boss + '  ' + Math.ceil((100 * boss.hp) / boss.max) + '%', 180, 62, 12)
+      words(
+        (boss.enraged ? 'Ⅱ ' : 'Ⅰ ') + boss.boss + '  ' + Math.ceil((100 * boss.hp) / boss.max) + '%',
+        180,
+        62,
+        12,
+      )
+    }
+    if (boss?.windup) {
+      const move = ['冲锋', '震地', '寒甲', '再生', '狂暴'][b.chapter]
+      rect(76, 76, 208, 22, 10, '#85203c', '#ffb265')
+      words(move + ' ' + boss.windup.toFixed(1) + ' 秒 · 落雷可打断', 180, 87, 13)
     }
     const wave = b.waves[0]
     if (wave && wave.count > 1 && wave.time - b.time <= 2) {
