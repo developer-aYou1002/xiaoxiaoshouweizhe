@@ -260,3 +260,20 @@ test('每日同日同规则，首胜只领取一次，次日刷新且主线不�
   a.equal(s.cleared, 0)
   a.deepEqual(s.cards, {})
 })
+test('无尽连续推进、五波首领、撤离结算和纪录不覆盖主线', () => {
+  const s = R.fresh()
+  s.round = 2
+  s.levels = { power: 30, speed: 20 }
+  s.auto = true
+  const b = require('../src/endless').enter(s, () => 0.25)
+  for (let i = 0; i < 150 * 120 && b.wave < 5; i++) B.step(b, 1 / 120)
+  a.equal(b.wave, 5)
+  a.equal(b.boss, R.bosses[0])
+  a.ok(b.totalKills > 0)
+  b.state = 'retired'
+  a.ok(T.settle(s, b) > 0)
+  a.equal(s.bestWave, 4)
+  a.equal(s.cleared, 0)
+  a.equal(T.settle(s, b), false)
+  a.ok(R.validate(s))
+})

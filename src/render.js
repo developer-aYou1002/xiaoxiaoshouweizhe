@@ -558,7 +558,9 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     }
     rect(0, 0, 360, 76, 0, grad(0, 76, '#0e183bd9', '#0e183b00'))
     words(
-      (b.mode === 'daily' ? '每日 ' : b.mode === 'replay' ? '重玩 ' : '') + '第 ' + b.stage + ' 关',
+      b.mode === 'endless'
+        ? '无尽 · 第 ' + b.wave + ' 波'
+        : (b.mode === 'daily' ? '每日 ' : b.mode === 'replay' ? '重玩 ' : '') + '第 ' + b.stage + ' 关',
       180,
       17,
       16,

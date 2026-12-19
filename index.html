@@ -472,6 +472,55 @@ aside:not(:empty) {
     }
   };
 
+  // src/evolution.js
+  var require_evolution = __commonJS({
+    "src/evolution.js"(exports, module) {
+      var R2 = require_campaign();
+      var paths = [
+        ["fire", "burn", "blast", ["\u70C8\u7130\u98DE\u5200", "\u7194\u5CA9\u6218\u65A7", "\u708E\u9633\u5251\u9635"], "\u547D\u4E2D\u7559\u4E0B\u71C3\u70E7\u533A\uFF0C\u6301\u7EED\u707C\u70E7\u9644\u8FD1\u654C\u4EBA"],
+        ["ice", "ice", "pierce", ["\u6781\u5BD2\u98DE\u5200", "\u971C\u7259\u5DE8\u65A7", "\u51B0\u6676\u5251\u6C14"], "\u7A7F\u900F\u65F6\u7206\u53D1\u51B0\u523A\uFF0C\u51BB\u7ED3\u5468\u56F4\u654C\u4EBA"],
+        ["storm", "shock", "split", ["\u96F7\u9706\u98DE\u5200", "\u98CE\u66B4\u788E\u65A7", "\u5929\u96F7\u5251\u5F71"], "\u5206\u88C2\u6B66\u5668\u989D\u5916\u4F20\u5BFC\u4E24\u6B21\u95EA\u7535"],
+        ["orbit", "multi", "return", ["\u4E07\u5203\u5F52\u5B97", "\u73AF\u661F\u6218\u65A7", "\u4E07\u5251\u5F52\u5B97\u9635"], "\u6BCF\u516D\u8F6E\u53EC\u51FA\u516D\u67C4\u73AF\u7ED5\u5175\u5668\uFF0C\u968F\u540E\u9F50\u5C04"],
+        ["shadow", "speed", "power", ["\u6697\u5F71\u98DE\u5200", "\u6697\u5F71\u5DE8\u65A7", "\u6697\u5F71\u98DE\u5251"], "\u66B4\u51FB\u540E\u751F\u6210\u8FFD\u8E2A\u5F71\u5203\uFF0C\u51B7\u5374 0.6 \u79D2"]
+      ];
+      function active(cards2) {
+        return Object.fromEntries(paths.map(([id, x, y]) => [id, !!(cards2[x] && cards2[y])]));
+      }
+      function book(s2) {
+        return paths.map(
+          ([, x, y, names, desc]) => '<div class="row ' + (s2.cards[x] && s2.cards[y] ? "grade2" : "") + '"><em>' + (s2.cards[x] && s2.cards[y] ? "\u5DF2\u8FDB\u5316" : "\u5F85\u7EC4\u5408") + "</em>" + names[s2.weapon] + "<small>" + [x, y].map((k) => (s2.cards[k] ? "\u2713 " : "\u25CB ") + R2.cards[k][s2.weapon]).join(" \uFF0B ") + "<br>" + desc + "</small></div>"
+        ).join("");
+      }
+      function hint(s2, key) {
+        return paths.filter(([, x, y]) => [x, y].includes(key) && !s2.cards[key]).map(([, x, y, names]) => {
+          const other = key === x ? y : x;
+          return '<small class="recipe">' + (s2.cards[other] ? "\u2726 \u672C\u6B21\u8FDB\u5316" : "\u914D\u5408" + R2.cards[other][s2.weapon] + " \u2192 ") + names[s2.weapon] + "</small>";
+        }).join("");
+      }
+      function ground(b2, dt, hurt) {
+        for (const pool of b2.pools) {
+          pool.left -= dt;
+          pool.tick -= dt;
+          if (pool.tick > 0) continue;
+          pool.tick = 0.4;
+          for (const e of b2.foes)
+            if (!e.dead && e.y >= 15 && Math.hypot(pool.x - e.x, pool.y - e.y) <= pool.radius) {
+              if (pool.ice) e.freeze = Math.max(e.freeze, 0.45);
+              hurt(b2, e, b2.p.dmg * (pool.ice ? 0.4 : 0.24));
+            }
+        }
+        if (b2.pools.length) b2.pools = b2.pools.filter((p) => p.left > 0);
+      }
+      function field(b2, e, ice) {
+        const key = ice ? "nextIce" : "nextFire";
+        if (b2[key] > b2.time) return;
+        b2[key] = b2.time + (ice ? 1.2 : 0.55);
+        b2.pools.push({ x: e.x, y: e.y, ice, left: ice ? 0.36 : 1.8, radius: ice ? 60 : 47, tick: 0 });
+      }
+      module.exports = { active, book, hint, ground, field, paths };
+    }
+  });
+
   // src/monsters.js
   var require_monsters = __commonJS({
     "src/monsters.js"(exports, module) {
@@ -813,6 +862,10 @@ aside:not(:empty) {
         const ticket = R2.begin(s2);
         if (!ticket) return null;
         const info = stageInfo(ticket.stage), p = stats2(s2);
+        if (mod.endless) {
+          info.limit = 46;
+          info.duration = 17;
+        }
         const b2 = {
           ...ticket,
           ...info,
@@ -1251,9 +1304,65 @@ aside:not(:empty) {
         for (const f of b2.fx) f.t += dt;
         b2.fx = b2.fx.filter((f) => f.t < 0.44);
         if (!b2.life) b2.state = "lost";
-        else if (b2.kills === b2.limit && !b2.foes.length) b2.state = "won";
+        else if (b2.kills === b2.limit && !b2.foes.length) {
+          if (b2.mode === "endless") require_endless().next(b2, spawn);
+          else b2.state = "won";
+        }
       }
       module.exports = { stats: stats2, stageInfo, battle, trigger, step };
+    }
+  });
+
+  // src/daily.js
+  var require_daily = __commonJS({
+    "src/daily.js"(exports, module) {
+      var Evo2 = require_evolution();
+      var R2 = require_campaign();
+      function today(s2, now = /* @__PURE__ */ new Date()) {
+        const day = now.getFullYear() * 1e4 + (now.getMonth() + 1) * 100 + now.getDate();
+        let seed = day;
+        const rng = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
+        for (let i = 0; i < 4; i++) rng();
+        const path = Evo2.paths[Math.floor(rng() * Evo2.paths.length)];
+        const type = Math.floor(rng() * 3);
+        const label = ["\u75BE\u884C \xB7 \u79FB\u901F +20%", "\u539A\u7532 \xB7 \u751F\u547D +25%", "\u91CD\u70AE \xB7 \u653B\u57CE\u4F24\u5BB3 +40%"][type];
+        const stage = R2.chapter(s2) * 20 + 1 + Math.floor(rng() * 4);
+        return { day, rng, path, type, label, stage };
+      }
+      function enter(s2, now) {
+        if (s2.pending) return null;
+        const { day, rng, path, type, label, stage } = today(s2, now);
+        const b2 = require_battle().battle(
+          { ...s2, cleared: stage - 1, cards: { [path[1]]: 1, [path[2]]: 1 } },
+          rng,
+          { speed: type === 0 ? 1.2 : 1, hp: type === 1 ? 1.25 : 1 }
+        );
+        b2.mode = "daily";
+        b2.day = day;
+        b2.title = "\u6BCF\u65E5 \xB7 " + label;
+        if (type === 2) b2.siegeDamage = Math.round(b2.siegeDamage * 1.4);
+        return b2;
+      }
+      function menu(s2, btn2) {
+        const { day, path, label } = today(s2);
+        const prize = Math.round(300 * require_trials().tier(s2)[2]);
+        return btn2(
+          "daily",
+          "<em>" + (s2.daily >= day ? "\u4ECA\u65E5\u5DF2\u9886" : "\u9996\u80DC \u25C6 " + prize) + "</em>\u6BCF\u65E5\u6311\u6218<small>" + label + "<br>\u514D\u8D39\u4F53\u9A8C " + path[3][s2.weapon] + " \xB7 \u6BCF\u65E5\u96F6\u70B9\u5237\u65B0</small>",
+          "row grade2"
+        );
+      }
+      function finish(s2, b2) {
+        if (b2.paid || b2.mode !== "daily" || !["won", "lost"].includes(b2.state)) return false;
+        b2.paid = true;
+        require_guide().remember(s2, b2);
+        if (b2.state !== "won" || s2.daily >= b2.day) return 0;
+        s2.daily = b2.day;
+        const gold = Math.round(300 * b2.bonus);
+        s2.gold += gold;
+        return gold;
+      }
+      module.exports = { today, enter, menu, finish };
     }
   });
 
@@ -1308,6 +1417,7 @@ aside:not(:empty) {
         return b2;
       }
       function settle(s2, b2, rng = Math.random) {
+        if (b2?.mode === "endless") return require_endless().finish(s2, b2);
         if (!b2 || b2.paid || !["won", "lost"].includes(b2.state) || !b2.mode) return false;
         if (b2.mode === "daily") return require_daily().finish(s2, b2);
         const won = b2.state === "won";
@@ -1336,6 +1446,7 @@ aside:not(:empty) {
       }
       function valid(s2) {
         const { cards: cards2 } = require_campaign();
+        if (s2.bestWave !== void 0 && (!Number.isSafeInteger(s2.bestWave) || s2.bestWave < 0)) return false;
         if (s2.daily !== void 0 && (!Number.isInteger(s2.daily) || s2.daily < 0)) return false;
         if (s2.replays === void 0) return true;
         return !!s2.replays && typeof s2.replays === "object" && !Array.isArray(s2.replays) && Object.entries(s2.replays).every(
@@ -1573,105 +1684,55 @@ aside:not(:empty) {
     }
   });
 
-  // src/evolution.js
-  var require_evolution = __commonJS({
-    "src/evolution.js"(exports, module) {
+  // src/endless.js
+  var require_endless = __commonJS({
+    "src/endless.js"(exports, module) {
       var R2 = require_campaign();
-      var paths = [
-        ["fire", "burn", "blast", ["\u70C8\u7130\u98DE\u5200", "\u7194\u5CA9\u6218\u65A7", "\u708E\u9633\u5251\u9635"], "\u547D\u4E2D\u7559\u4E0B\u71C3\u70E7\u533A\uFF0C\u6301\u7EED\u707C\u70E7\u9644\u8FD1\u654C\u4EBA"],
-        ["ice", "ice", "pierce", ["\u6781\u5BD2\u98DE\u5200", "\u971C\u7259\u5DE8\u65A7", "\u51B0\u6676\u5251\u6C14"], "\u7A7F\u900F\u65F6\u7206\u53D1\u51B0\u523A\uFF0C\u51BB\u7ED3\u5468\u56F4\u654C\u4EBA"],
-        ["storm", "shock", "split", ["\u96F7\u9706\u98DE\u5200", "\u98CE\u66B4\u788E\u65A7", "\u5929\u96F7\u5251\u5F71"], "\u5206\u88C2\u6B66\u5668\u989D\u5916\u4F20\u5BFC\u4E24\u6B21\u95EA\u7535"],
-        ["orbit", "multi", "return", ["\u4E07\u5203\u5F52\u5B97", "\u73AF\u661F\u6218\u65A7", "\u4E07\u5251\u5F52\u5B97\u9635"], "\u6BCF\u516D\u8F6E\u53EC\u51FA\u516D\u67C4\u73AF\u7ED5\u5175\u5668\uFF0C\u968F\u540E\u9F50\u5C04"],
-        ["shadow", "speed", "power", ["\u6697\u5F71\u98DE\u5200", "\u6697\u5F71\u5DE8\u65A7", "\u6697\u5F71\u98DE\u5251"], "\u66B4\u51FB\u540E\u751F\u6210\u8FFD\u8E2A\u5F71\u5203\uFF0C\u51B7\u5374 0.6 \u79D2"]
-      ];
-      function active(cards2) {
-        return Object.fromEntries(paths.map(([id, x, y]) => [id, !!(cards2[x] && cards2[y])]));
-      }
-      function book(s2) {
-        return paths.map(
-          ([, x, y, names, desc]) => '<div class="row ' + (s2.cards[x] && s2.cards[y] ? "grade2" : "") + '"><em>' + (s2.cards[x] && s2.cards[y] ? "\u5DF2\u8FDB\u5316" : "\u5F85\u7EC4\u5408") + "</em>" + names[s2.weapon] + "<small>" + [x, y].map((k) => (s2.cards[k] ? "\u2713 " : "\u25CB ") + R2.cards[k][s2.weapon]).join(" \uFF0B ") + "<br>" + desc + "</small></div>"
-        ).join("");
-      }
-      function hint(s2, key) {
-        return paths.filter(([, x, y]) => [x, y].includes(key) && !s2.cards[key]).map(([, x, y, names]) => {
-          const other = key === x ? y : x;
-          return '<small class="recipe">' + (s2.cards[other] ? "\u2726 \u672C\u6B21\u8FDB\u5316" : "\u914D\u5408" + R2.cards[other][s2.weapon] + " \u2192 ") + names[s2.weapon] + "</small>";
-        }).join("");
-      }
-      function ground(b2, dt, hurt) {
-        for (const pool of b2.pools) {
-          pool.left -= dt;
-          pool.tick -= dt;
-          if (pool.tick > 0) continue;
-          pool.tick = 0.4;
-          for (const e of b2.foes)
-            if (!e.dead && e.y >= 15 && Math.hypot(pool.x - e.x, pool.y - e.y) <= pool.radius) {
-              if (pool.ice) e.freeze = Math.max(e.freeze, 0.45);
-              hurt(b2, e, b2.p.dmg * (pool.ice ? 0.4 : 0.24));
-            }
-        }
-        if (b2.pools.length) b2.pools = b2.pools.filter((p) => p.left > 0);
-      }
-      function field(b2, e, ice) {
-        const key = ice ? "nextIce" : "nextFire";
-        if (b2[key] > b2.time) return;
-        b2[key] = b2.time + (ice ? 1.2 : 0.55);
-        b2.pools.push({ x: e.x, y: e.y, ice, left: ice ? 0.36 : 1.8, radius: ice ? 60 : 47, tick: 0 });
-      }
-      module.exports = { active, book, hint, ground, field, paths };
-    }
-  });
-
-  // src/daily.js
-  var require_daily = __commonJS({
-    "src/daily.js"(exports, module) {
-      var Evo2 = require_evolution();
-      var R2 = require_campaign();
-      function today(s2, now = /* @__PURE__ */ new Date()) {
-        const day = now.getFullYear() * 1e4 + (now.getMonth() + 1) * 100 + now.getDate();
-        let seed = day;
-        const rng = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
-        for (let i = 0; i < 4; i++) rng();
-        const path = Evo2.paths[Math.floor(rng() * Evo2.paths.length)];
-        const type = Math.floor(rng() * 3);
-        const label = ["\u75BE\u884C \xB7 \u79FB\u901F +20%", "\u539A\u7532 \xB7 \u751F\u547D +25%", "\u91CD\u70AE \xB7 \u653B\u57CE\u4F24\u5BB3 +40%"][type];
-        const stage = R2.chapter(s2) * 20 + 1 + Math.floor(rng() * 4);
-        return { day, rng, path, type, label, stage };
-      }
-      function enter(s2, now) {
+      function enter(s2, rng) {
         if (s2.pending) return null;
-        const { day, rng, path, type, label, stage } = today(s2, now);
-        const b2 = require_battle().battle(
-          { ...s2, cleared: stage - 1, cards: { [path[1]]: 1, [path[2]]: 1 } },
-          rng,
-          { speed: type === 0 ? 1.2 : 1, hp: type === 1 ? 1.25 : 1 }
-        );
-        b2.mode = "daily";
-        b2.day = day;
-        b2.title = "\u6BCF\u65E5 \xB7 " + label;
-        if (type === 2) b2.siegeDamage = Math.round(b2.siegeDamage * 1.4);
+        const b2 = require_battle().battle({ ...s2, cleared: R2.chapter(s2) * 20, cards: { ...s2.cards } }, rng, {
+          endless: true
+        });
+        b2.mode = "endless";
+        b2.wave = 1;
+        b2.totalKills = 0;
+        b2.title = "\u65E0\u5C3D\u5B88\u536B";
         return b2;
       }
-      function menu(s2, btn2) {
-        const { day, path, label } = today(s2);
-        const prize = Math.round(300 * require_trials().tier(s2)[2]);
-        return btn2(
-          "daily",
-          "<em>" + (s2.daily >= day ? "\u4ECA\u65E5\u5DF2\u9886" : "\u9996\u80DC \u25C6 " + prize) + "</em>\u6BCF\u65E5\u6311\u6218<small>" + label + "<br>\u514D\u8D39\u4F53\u9A8C " + path[3][s2.weapon] + " \xB7 \u6BCF\u65E5\u96F6\u70B9\u5237\u65B0</small>",
-          "row grade2"
-        );
+      function next(b2, spawn) {
+        b2.totalKills += b2.kills;
+        b2.wave++;
+        b2.scale *= 1.24;
+        b2.speedFactor = Math.min(2, b2.speedFactor + 0.045);
+        b2.siegeDamage = Math.round(b2.siegeDamage * 1.08);
+        b2.life = Math.min(b2.p.hp, b2.life + Math.floor(b2.p.hp * 0.1));
+        b2.chapter = Math.floor((b2.wave - 1) / 5) % 5;
+        b2.boss = b2.wave % 5 === 0 ? R2.bosses[b2.chapter] : null;
+        b2.limit = b2.baseCount;
+        b2.spawned = b2.kills = 0;
+        b2.shots = [];
+        b2.pools = [];
+        b2.cast = 0;
+        b2.waves = require_waves()(b2).map((w) => ({ ...w, time: w.time + b2.time }));
+        for (let i = 0; i < 6; i++) spawn(b2, 54 + Math.floor(i / 3) * 54);
       }
       function finish(s2, b2) {
-        if (b2.paid || b2.mode !== "daily" || !["won", "lost"].includes(b2.state)) return false;
+        if (b2.paid || b2.mode !== "endless" || !["lost", "retired"].includes(b2.state)) return false;
         b2.paid = true;
         require_guide().remember(s2, b2);
-        if (b2.state !== "won" || s2.daily >= b2.day) return 0;
-        s2.daily = b2.day;
-        const gold = Math.round(300 * b2.bonus);
+        s2.bestWave = Math.max(s2.bestWave ?? 0, b2.wave - 1);
+        const gold = Math.round(b2.coins * 0.25 * b2.bonus);
         s2.gold += gold;
         return gold;
       }
-      module.exports = { today, enter, menu, finish };
+      function menu(s2, btn2) {
+        return btn2(
+          "endless",
+          "<em>\u6700\u9AD8 " + (s2.bestWave || 0) + " \u6CE2</em>\u65E0\u5C3D\u5B88\u536B<small>\u6CBF\u7528\u672C\u7AE0\u5F3A\u5316\uFF0C\u6BCF\u6CE2\u6062\u590D 10%\uFF0C\u6BCF\u4E94\u6CE2\u906D\u9047\u9996\u9886\u3002\u6682\u505C\u53EF\u64A4\u79BB\uFF0C\u7ED3\u7B97 25% \u91D1\u5E01\u3002</small>",
+          "row grade1"
+        );
+      }
+      module.exports = { enter, next, finish, menu };
     }
   });
 
@@ -2223,7 +2284,7 @@ aside:not(:empty) {
           }
           rect(0, 0, 360, 76, 0, grad(0, 76, "#0e183bd9", "#0e183b00"));
           words(
-            (b2.mode === "daily" ? "\u6BCF\u65E5 " : b2.mode === "replay" ? "\u91CD\u73A9 " : "") + "\u7B2C " + b2.stage + " \u5173",
+            b2.mode === "endless" ? "\u65E0\u5C3D \xB7 \u7B2C " + b2.wave + " \u6CE2" : (b2.mode === "daily" ? "\u6BCF\u65E5 " : b2.mode === "replay" ? "\u91CD\u73A9 " : "") + "\u7B2C " + b2.stage + " \u5173",
             180,
             17,
             16
@@ -2359,6 +2420,7 @@ aside:not(:empty) {
   });
 
   // src/main.js
+  var Endless = require_endless();
   var Daily = require_daily();
   var Trials = require_trials();
   var W = require_workshop();
@@ -2523,7 +2585,10 @@ aside:not(:empty) {
     ui.querySelector(".list").scrollTop = top;
   }
   function trials() {
-    panel("\u6311\u6218\u5927\u5385", Trials.page(s, btn) + Daily.menu(s, btn) + Trials.replayMenu(s, btn));
+    panel(
+      "\u6311\u6218\u5927\u5385",
+      Trials.page(s, btn) + Daily.menu(s, btn) + Endless.menu(s, btn) + Trials.replayMenu(s, btn)
+    );
   }
   function workshop(tab = "gear", scroll = 0) {
     panel("\u5B88\u536B\u5DE5\u574A", stats() + W.page(s, tab, btn));
@@ -2567,7 +2632,7 @@ aside:not(:empty) {
     panel(
       "\u6218\u6597\u6682\u505C",
       `<h2>\u7B2C ${b.stage} \u5173 \xB7 ${b.title}</h2>${stats()}<p>\u677E\u624B\u81EA\u52A8\u653B\u51FB\uFF0C\u6309\u4F4F\u62D6\u52A8\u7784\u51C6\u3002</p><p>\u75BE\u5C04\u63D0\u9AD8\u653B\u901F\uFF0C\u51B0\u5C01\u963B\u6B62\u654C\u4EBA\u884C\u52A8\uFF0C\u843D\u96F7\u8F70\u51FB\u6700\u591A\u4E03\u540D\u654C\u4EBA\u3002</p><p>${R.heroes[b.h][3]} \xB7 ${R.heroes[b.h][4]}\u3002\u51FB\u6740\u6216\u7B49\u5F85\u53EF\u5145\u80FD\uFF0C\u6EE1\u80FD\u4E14\u51B7\u5374\u7ED3\u675F\u540E\u53EF\u91CA\u653E\u3002</p>${sound()}`,
-      btn("camp", "\u56DE\u8425 \xB7 \u653E\u5F03\u672C\u573A\u6536\u76CA") + btn("resume", "\u7EE7\u7EED\u6218\u6597", "main")
+      (b.mode === "endless" ? btn("retire", "\u64A4\u79BB\u5E76\u7ED3\u7B97") : btn("camp", "\u56DE\u8425 \xB7 \u653E\u5F03\u672C\u573A\u6536\u76CA")) + btn("resume", "\u7EE7\u7EED\u6218\u6597", "main")
     );
   }
   function frame(now) {
@@ -2624,6 +2689,12 @@ aside:not(:empty) {
     b = null;
     save();
     const text = "<h2>\u7B2C " + fight.stage + " \u5173 \xB7 " + (fight.state === "won" ? "\u80DC\u5229" : "\u5931\u5B88") + "</h2><p>\u83B7\u5F97 \u25C6 " + coins2 + "</p>" + report(fight.report);
+    if (fight.mode === "endless")
+      return panel(
+        "\u65E0\u5C3D\u5B88\u536B",
+        "<h2>\u5B88\u4F4F " + (fight.wave - 1) + " \u6CE2 \xB7 \u51FB\u8D25 " + (fight.totalKills + fight.kills) + "</h2><p>\u6700\u4F73 " + s.bestWave + " \u6CE2 \xB7 \u83B7\u5F97 \u25C6 " + coins2 + "</p>" + report(fight.report),
+        btn("trials", "\u6311\u6218\u5927\u5385") + btn("endless", "\u518D\u6218", "main")
+      );
     if (fight.mode === "daily")
       return panel("\u6BCF\u65E5\u6311\u6218", text, btn("trials", "\u6311\u6218\u5927\u5385") + btn("daily", "\u518D\u6218", "main"));
     return replayPage(fight.chapter, text);
@@ -2656,6 +2727,15 @@ aside:not(:empty) {
         return map();
       case "upgrade":
         return upgrades();
+      case "retire":
+        if (b?.mode === "endless" && paused) {
+          b.state = "retired";
+          trialResult();
+        }
+        return;
+      case "endless":
+        b = Endless.enter(s);
+        return resume();
       case "daily":
         b = Daily.enter(s);
         return resume();

@@ -1,3 +1,4 @@
+const Endless = require('./endless')
 const Daily = require('./daily')
 const Trials = require('./trials')
 const W = require('./workshop')
@@ -190,7 +191,10 @@ function upgrades() {
   ui.querySelector('.list').scrollTop = top
 }
 function trials() {
-  panel('挑战大厅', Trials.page(s, btn) + Daily.menu(s, btn) + Trials.replayMenu(s, btn))
+  panel(
+    '挑战大厅',
+    Trials.page(s, btn) + Daily.menu(s, btn) + Endless.menu(s, btn) + Trials.replayMenu(s, btn),
+  )
 }
 function workshop(tab = 'gear', scroll = 0) {
   panel('守卫工坊', stats() + W.page(s, tab, btn))
@@ -260,7 +264,8 @@ function pause() {
   panel(
     '战斗暂停',
     `<h2>第 ${b.stage} 关 · ${b.title}</h2>${stats()}<p>松手自动攻击，按住拖动瞄准。</p><p>疾射提高攻速，冰封阻止敌人行动，落雷轰击最多七名敌人。</p><p>${R.heroes[b.h][3]} · ${R.heroes[b.h][4]}。击杀或等待可充能，满能且冷却结束后可释放。</p>${sound()}`,
-    btn('camp', '回营 · 放弃本场收益') + btn('resume', '继续战斗', 'main'),
+    (b.mode === 'endless' ? btn('retire', '撤离并结算') : btn('camp', '回营 · 放弃本场收益')) +
+      btn('resume', '继续战斗', 'main'),
   )
 }
 function frame(now) {
@@ -330,6 +335,21 @@ function trialResult() {
     coins +
     '</p>' +
     report(fight.report)
+  if (fight.mode === 'endless')
+    return panel(
+      '无尽守卫',
+      '<h2>守住 ' +
+        (fight.wave - 1) +
+        ' 波 · 击败 ' +
+        (fight.totalKills + fight.kills) +
+        '</h2><p>最佳 ' +
+        s.bestWave +
+        ' 波 · 获得 ◆ ' +
+        coins +
+        '</p>' +
+        report(fight.report),
+      btn('trials', '挑战大厅') + btn('endless', '再战', 'main'),
+    )
   if (fight.mode === 'daily')
     return panel('每日挑战', text, btn('trials', '挑战大厅') + btn('daily', '再战', 'main'))
   return replayPage(fight.chapter, text)
@@ -363,6 +383,15 @@ ui.onclick = (e) => {
       return map()
     case 'upgrade':
       return upgrades()
+    case 'retire':
+      if (b?.mode === 'endless' && paused) {
+        b.state = 'retired'
+        trialResult()
+      }
+      return
+    case 'endless':
+      b = Endless.enter(s)
+      return resume()
     case 'daily':
       b = Daily.enter(s)
       return resume()

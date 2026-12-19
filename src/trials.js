@@ -68,6 +68,7 @@ function replay(s, i, rng = Math.random) {
   return b
 }
 function settle(s, b, rng = Math.random) {
+  if (b?.mode === 'endless') return require('./endless').finish(s, b)
   if (!b || b.paid || !['won', 'lost'].includes(b.state) || !b.mode) return false
   if (b.mode === 'daily') return require('./daily').finish(s, b)
   const won = b.state === 'won'
@@ -98,6 +99,7 @@ function pick(s, i, j) {
 }
 function valid(s) {
   const { cards } = require('./campaign')
+  if (s.bestWave !== undefined && (!Number.isSafeInteger(s.bestWave) || s.bestWave < 0)) return false
   if (s.daily !== undefined && (!Number.isInteger(s.daily) || s.daily < 0)) return false
   if (s.replays === undefined) return true
   return (

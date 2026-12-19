@@ -74,6 +74,10 @@ function battle(s, rng = Math.random, mod = {}) {
   if (!ticket) return null
   const info = stageInfo(ticket.stage),
     p = stats(s)
+  if (mod.endless) {
+    info.limit = 46
+    info.duration = 17
+  }
   const b = {
     ...ticket,
     ...info,
@@ -521,6 +525,9 @@ function step(b, dt) {
   for (const f of b.fx) f.t += dt
   b.fx = b.fx.filter((f) => f.t < 0.44)
   if (!b.life) b.state = 'lost'
-  else if (b.kills === b.limit && !b.foes.length) b.state = 'won'
+  else if (b.kills === b.limit && !b.foes.length) {
+    if (b.mode === 'endless') require('./endless').next(b, spawn)
+    else b.state = 'won'
+  }
 }
 module.exports = { stats, stageInfo, battle, trigger, step }
