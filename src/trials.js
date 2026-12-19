@@ -21,7 +21,13 @@ function page(s, btn) {
     scale +
     '　胜利金币 ×' +
     reward +
-    '</p><small>当前设置从下一场生效，失败不额外加成。</small>'
+    '</p><small>' +
+    [
+      '基础攻城节奏',
+      ['移速 +8%', '攻城提前 0.35 秒'].join(' · '),
+      '移速 +16% · 攻城提前 0.7 秒，突袭多一名红标敌人',
+    ][s.tier ?? 0] +
+    '<br>下一场生效，主线失守不额外加成。</small>'
   )
 }
 module.exports = { tier, tiers, page, chooseTier, replay, settle, pick, valid, replayMenu }

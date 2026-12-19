@@ -750,7 +750,7 @@ aside:not(:empty) {
             hp,
             max: hp,
             phase: b2.rng(),
-            speed: 64,
+            speed: 64 * b2.speedFactor,
             attack: 0,
             hit: 0,
             dead: 0,
@@ -1114,7 +1114,8 @@ aside:not(:empty) {
           special: 0,
           charge: 0,
           pulse: 0,
-          speedFactor: mod.speed ?? 1,
+          tier: s2.tier ?? 0,
+          speedFactor: (mod.speed ?? 1) * (1 + 0.08 * (s2.tier ?? 0)),
           scale: (mod.hp ?? 1) * enemyScale(info, s2.round) * require_trials().tier(s2)[1],
           bonus: require_trials().tier(s2)[2],
           evo: Evo2.active(s2.cards),
@@ -1466,8 +1467,8 @@ aside:not(:empty) {
               const row = Math.floor(i / 5);
               const count = Math.min(5, wave.count - row * 5);
               const enemy = spawn(b2, 113 - row * 57, 180 + (i % 5 - (count - 1) / 2) * 66);
-              if (i === 0 || b2.stage >= 5 && i === 4) {
-                enemy.siege = b2.local <= 3 ? 3.6 : 2.6;
+              if (i === 0 || b2.stage >= 5 && i === 4 || b2.tier === 2 && i === 2) {
+                enemy.siege = (b2.local <= 3 ? 3.6 : 2.6) - 0.35 * b2.tier;
                 enemy.hp = enemy.max = Math.round(enemy.max * 1.6);
               }
             }
@@ -1600,7 +1601,11 @@ aside:not(:empty) {
       function page(s2, btn2) {
         const nav = tiers.map(([name], i) => btn2("tier-" + i, name, (s2.tier ?? 0) === i ? "selected" : "")).join("");
         const [, scale, reward2] = tier(s2);
-        return '<h2>\u51FA\u6218\u96BE\u5EA6</h2><div class="strip">' + nav + "</div><p>\u654C\u4EBA\u751F\u547D \xD7" + scale + "\u3000\u80DC\u5229\u91D1\u5E01 \xD7" + reward2 + "</p><small>\u5F53\u524D\u8BBE\u7F6E\u4ECE\u4E0B\u4E00\u573A\u751F\u6548\uFF0C\u5931\u8D25\u4E0D\u989D\u5916\u52A0\u6210\u3002</small>";
+        return '<h2>\u51FA\u6218\u96BE\u5EA6</h2><div class="strip">' + nav + "</div><p>\u654C\u4EBA\u751F\u547D \xD7" + scale + "\u3000\u80DC\u5229\u91D1\u5E01 \xD7" + reward2 + "</p><small>" + [
+          "\u57FA\u7840\u653B\u57CE\u8282\u594F",
+          ["\u79FB\u901F +8%", "\u653B\u57CE\u63D0\u524D 0.35 \u79D2"].join(" \xB7 "),
+          "\u79FB\u901F +16% \xB7 \u653B\u57CE\u63D0\u524D 0.7 \u79D2\uFF0C\u7A81\u88AD\u591A\u4E00\u540D\u7EA2\u6807\u654C\u4EBA"
+        ][s2.tier ?? 0] + "<br>\u4E0B\u4E00\u573A\u751F\u6548\uFF0C\u4E3B\u7EBF\u5931\u5B88\u4E0D\u989D\u5916\u52A0\u6210\u3002</small>";
       }
       module.exports = { tier, tiers, page, chooseTier, replay, settle, pick, valid, replayMenu };
       function canReplay(s2, i) {

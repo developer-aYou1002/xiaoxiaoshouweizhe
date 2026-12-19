@@ -25,7 +25,7 @@ function addPair(b, e) {
       hp,
       max: hp,
       phase: b.rng(),
-      speed: 64,
+      speed: 64 * b.speedFactor,
       attack: 0,
       hit: 0,
       dead: 0,

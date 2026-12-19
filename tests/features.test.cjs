@@ -347,3 +347,16 @@ test('已觉醒兵器重玩早期章节保留属性，每日试用按实际参�
   T.settle(s, daily)
   a.ok(s.found.includes('2' + Object.keys(daily.evo).find((k) => daily.evo[k])))
 })
+test('困难加快攻城，大师多一名红标敌人，标准节奏不变', () => {
+  for (const tier of [0, 1, 2]) {
+    const s = R.fresh()
+    T.chooseTier(s, tier)
+    const b = B.battle(s)
+    b.time = b.waves.find((v) => v.count > 1).time
+    b.waves = b.waves.filter((v) => v.time >= b.time)
+    B.step(b, 1 / 120)
+    const attackers = b.foes.filter((e) => e.siege > 0)
+    a.equal(attackers.length, tier === 2 ? 2 : 1)
+    a.ok(Math.abs(attackers[0].siege - (3.6 - 0.35 * tier)) < 0.01)
+  }
+})

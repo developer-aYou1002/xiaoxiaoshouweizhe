@@ -116,7 +116,8 @@ function battle(s, rng = Math.random, mod = {}) {
     special: 0,
     charge: 0,
     pulse: 0,
-    speedFactor: mod.speed ?? 1,
+    tier: s.tier ?? 0,
+    speedFactor: (mod.speed ?? 1) * (1 + 0.08 * (s.tier ?? 0)),
     scale: (mod.hp ?? 1) * enemyScale(info, s.round) * require('./trials').tier(s)[1],
     bonus: require('./trials').tier(s)[2],
     evo: Evo.active(s.cards),
@@ -476,8 +477,8 @@ function deployWave(b) {
         const row = Math.floor(i / 5)
         const count = Math.min(5, wave.count - row * 5)
         const enemy = spawn(b, 113 - row * 57, 180 + ((i % 5) - (count - 1) / 2) * 66)
-        if (i === 0 || (b.stage >= 5 && i === 4)) {
-          enemy.siege = b.local <= 3 ? 3.6 : 2.6
+        if (i === 0 || (b.stage >= 5 && i === 4) || (b.tier === 2 && i === 2)) {
+          enemy.siege = (b.local <= 3 ? 3.6 : 2.6) - 0.35 * b.tier
           enemy.hp = enemy.max = Math.round(enemy.max * 1.6)
         }
       }
