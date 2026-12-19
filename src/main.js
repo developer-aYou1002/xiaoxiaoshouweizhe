@@ -1,3 +1,4 @@
+const icon = require('./icons')
 const Rewards = require('./rewards')
 const Endless = require('./endless')
 const Daily = require('./daily')
@@ -80,7 +81,7 @@ function camp() {
     return panel(
       '王庭已破',
       `<h2>第 ${s.round} 周目通关</h2><p>五章百关已全部守住。开启下一周目，敌人生命提高，保留金币、全部解锁和永久强化。</p>${stats()}`,
-      btn('trials', '挑战大厅') + btn('next', '开启下一周目', 'main'),
+      btn('rewards', '领取成就') + btn('trials', '挑战大厅') + btn('next', '开启下一周目', 'main'),
     )
   const info = B.stageInfo(s.cleared + 1)
   ui.className = 'home'
@@ -106,14 +107,14 @@ function camp() {
   ]
   ui.innerHTML = `<nav>${coins()}<span>第 ${s.round} 周目</span>${sound()}</nav>
   <h1>小小守卫者</h1>
-  ${btn('work', '<b>⚒</b>工坊', 'shortcut')}
-  ${btn('guide-0', '<b>✧</b>图鉴', 'shortcut guide')}
-  ${btn('trials', '<b>⚑</b>' + Trials.tier(s)[0], 'shortcut trials')}
-  ${btn('rewards', '<b>◆</b>奖励' + (Rewards.amount(s) || Rewards.badges.some((_, i) => Rewards.ready(s, i)) ? '<sup>!</sup>' : ''), 'shortcut rewards')}
+  ${btn('work', icon('work') + '工坊', 'shortcut')}
+  ${btn('guide-0', icon('guide') + '图鉴', 'shortcut guide')}
+  ${btn('trials', icon('trials') + '挑战', 'shortcut trials')}
+  ${btn('rewards', icon('rewards') + '奖励' + (Rewards.amount(s) || Rewards.badges.some((_, i) => Rewards.ready(s, i)) ? '<sup>!</sup>' : ''), 'shortcut rewards')}
   <div class="dock">
   ${btn('map', `<span>第 ${info.chapter + 1} 章 · ${info.title}</span><small>已过 ${info.local - 1}/20</small><b>地图 ›</b>`, 'map')}
   ${btn('start', `${s.locked ? '继续' : '挑战'}第 ${info.n} 关${info.boss ? ' · ' + info.boss : '　▶'}`, 'main')}
-  <small>${tip}</small>
+  <small>${s.tier ? Trials.tier(s)[0] + ' · ' : ''}${tip}</small>
   <div class="tools">${tools.map(([key, icon, label]) => btn(key, icon + '<span>' + label + '</span>')).join('')}</div>
   </div>`
 }
@@ -192,7 +193,9 @@ function upgrades() {
   ui.querySelector('.list').scrollTop = top
 }
 function rewards() {
+  const top = ui.querySelector('.list')?.scrollTop || 0
   panel('奖励中心', Rewards.page(s, btn))
+  ui.querySelector('.list').scrollTop = top
 }
 function trials() {
   panel(

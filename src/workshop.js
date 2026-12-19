@@ -17,7 +17,7 @@ const items = {
   charm: ['gear', '饰品 · 星芒坠', 5, 110, (n) => '暴击率 +' + n * 2 + '%'],
 }
 const skills = [
-  '额外飞刀 +2',
+  '额外投射物 +2',
   '冻结时伤害变为三倍',
   '风暴频率翻倍',
   '分身由两名增至四名',
@@ -64,7 +64,14 @@ function offer(s, k) {
             : ''
   const label = (i) => (tab === 'gear' ? grades[i] : 'Lv.' + i)
   const detail = label(n) + ' · ' + desc(n) + (n < max ? '<br>↑ ' + label(n + 1) + ' · ' + desc(n + 1) : '')
-  return { name: hero ? hero[0] + ' · ' + name : name, n, cost, status, detail, tab }
+  return {
+    name: hero ? hero[0] + ' · ' + name : name,
+    n,
+    cost,
+    status,
+    detail: hero && !n ? detail + '<br>终阶 · ' + skills[Number(k.slice(3))] : detail,
+    tab,
+  }
 }
 function buy(s, k) {
   if (!Object.hasOwn(items, k) || s.pending) return false
