@@ -322,3 +322,9 @@ async function init() {
   camp()
 }
 init()
+document.addEventListener('keydown', (e) => {
+  if (e.repeat || !b || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.code === 'Escape') return paused ? resume() : pause()
+  if (!paused && /^[1-4]$/.test(e.key))
+    ui.querySelector('[data-do="skill-' + (Number(e.key) - 1) + '"]').click()
+})

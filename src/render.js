@@ -148,7 +148,6 @@ module.exports = (c, [bg, sprites, maps, extra]) => {
         1,
       )
     if (e.y > 58 && !e.dead && (e.hp < e.max || e.big)) {
-      if (e.boss) words(e.boss, e.x, Math.max(60, e.y - 60), 13, gold)
       let w = e.big ? 46 : 27,
         y = e.y - size * 0.401
       rect(e.x - w / 2, y, w, 4.5, 2, '#300e12', '#ffeb95', 0.55)
@@ -499,6 +498,20 @@ module.exports = (c, [bg, sprites, maps, extra]) => {
     frame(99, 30, 162, 14, 6, '#1c243d')
     rect(102, 33, (156 * b.kills) / b.limit, 8, 4, '#72dc58')
     words(b.kills + ' / ' + b.limit, 180, 37, 11)
+    const boss = b.foes.find((e) => e.boss && !e.dead)
+    if (boss) {
+      frame(90, 53, 180, 18, 7, '#291c37')
+      rect(
+        93,
+        56,
+        (174 * boss.hp) / boss.max,
+        12,
+        5,
+        ['#da5226', '#d13b14', '#2789ca', '#238654', '#8c45c6'][b.chapter],
+      )
+      words(boss.boss + '  ' + Math.ceil((100 * boss.hp) / boss.max) + '%', 180, 62, 12)
+    }
+    if (b.special > 0) words(names[3] + '  ' + Math.ceil(b.special) + ' 秒', 293, 477, 12, gold)
     rect(0, 486, 360, 154, 0, grad(486, 154, '#18193600', '#1d1a30e0', '#131427'))
     frame(59, 503, 242, 19, 8, '#341c2c')
     rect(62, 506, (236 * b.life) / b.p.hp, 13, 6, grad(506, 13, '#ffa979', '#ef3438', '#ae182c'))

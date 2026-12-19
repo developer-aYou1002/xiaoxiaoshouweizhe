@@ -18,24 +18,7 @@ test('离线触控、暂停、选卡重载、强化、失守和原关续打', as
     if (m.type() === 'error') errors.push(m.text())
   })
   // 仅推进浏览器动画时钟。物理步、敌人、奖励及按钮使用发行版代码。
-  await p.addInitScript(() => {
-    let frameId = 0
-    const queue = new Map()
-    window.requestAnimationFrame = (f) => {
-      queue.set(++frameId, f)
-      return frameId
-    }
-    window.cancelAnimationFrame = (id) => queue.delete(id)
-    window.advance = (n) => {
-      let now = performance.now()
-      while (n--) {
-        now += 101
-        const jobs = [...queue.values()]
-        queue.clear()
-        jobs.forEach((f) => f(now))
-      }
-    }
-  })
+  await p.addInitScript(require('./clock.cjs'))
   const tap = (id) => p.tap('[data-do="' + id + '"]')
   const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('little-guards-v1')))
   const tick = (n) => p.evaluate((n) => advance(n), n)
