@@ -1,6 +1,6 @@
 // 永久设施使用独立的等级表，旧存档缺少字段时按未建造处理。
 const grades = ['未打造', '普通', '精良', '稀有', '史诗', '传说']
-const tabs = { gear: '装备', talent: '天赋', wall: '城墙' }
+const tabs = { gear: '装备', talent: '天赋', wall: '城墙', art: '绝技' }
 const items = {
   turret: ['wall', '城垛弩炮', 4, 160, (n) => '每 2 秒自动攻击，造成 ' + n * 80 + '% 攻击伤害'],
   thorns: ['wall', '尖刺围栏', 4, 100, (n) => '受近身冲击时反击 ' + n * 55 + '% 攻击伤害'],
@@ -16,6 +16,23 @@ const items = {
   armor: ['gear', '防具 · 守望战甲', 5, 100, (n) => '防线生命 +' + n * 90],
   charm: ['gear', '饰品 · 星芒坠', 5, 110, (n) => '暴击率 +' + n * 2 + '%'],
 }
+const skills = [
+  '额外飞刀 +2',
+  '冻结时伤害变为三倍',
+  '风暴频率翻倍',
+  '分身由两名增至四名',
+  '每次脉冲修复 12 点防线',
+  '黑洞脉冲伤害翻倍',
+]
+skills.forEach((text, i) => {
+  items['art' + i] = [
+    'art',
+    ['焰潮', '霜裂', '连雷', '千影', '春生', '湮灭'][i],
+    2,
+    240,
+    (n) => ['基础绝技', '持续时间 +1 秒', '延时并强化 · ' + text][n],
+  ]
+})
 const level = (s, k) => s.forge?.[k] ?? 0
 function valid(s) {
   if (s.forge === undefined) return true
@@ -33,17 +50,21 @@ function offer(s, k) {
     n = level(s, k),
     cost = base * (1 + n) ** 2
   const need = items[k][5]
+  const R = require('./campaign')
+  const hero = tab === 'art' ? R.heroes[Number(k.slice(3))] : null
   const status =
-    need && level(s, need) < 2
-      ? items[need][1].split(' · ')[1] + ' 2级解锁'
-      : n === max
-        ? '已满级'
-        : s.gold < cost
-          ? '金币不足'
-          : ''
+    hero && s.round === 1 && s.cleared < hero[1]
+      ? hero[1] + '关解锁'
+      : need && level(s, need) < 2
+        ? items[need][1].split(' · ')[1] + ' 2级解锁'
+        : n === max
+          ? '已满级'
+          : s.gold < cost
+            ? '金币不足'
+            : ''
   const label = (i) => (tab === 'gear' ? grades[i] : 'Lv.' + i)
   const detail = label(n) + ' · ' + desc(n) + (n < max ? '<br>↑ ' + label(n + 1) + ' · ' + desc(n + 1) : '')
-  return { name, n, cost, status, detail, tab }
+  return { name: hero ? hero[0] + ' · ' + name : name, n, cost, status, detail, tab }
 }
 function buy(s, k) {
   if (!Object.hasOwn(items, k) || s.pending) return false

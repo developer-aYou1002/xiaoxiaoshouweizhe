@@ -470,68 +470,6 @@ aside:not(:empty) {
     }
   };
 
-  // src/workshop.js
-  var require_workshop = __commonJS({
-    "src/workshop.js"(exports, module) {
-      var grades = ["\u672A\u6253\u9020", "\u666E\u901A", "\u7CBE\u826F", "\u7A00\u6709", "\u53F2\u8BD7", "\u4F20\u8BF4"];
-      var tabs = { gear: "\u88C5\u5907", talent: "\u5929\u8D4B", wall: "\u57CE\u5899" };
-      var items = {
-        turret: ["wall", "\u57CE\u579B\u5F29\u70AE", 4, 160, (n) => "\u6BCF 2 \u79D2\u81EA\u52A8\u653B\u51FB\uFF0C\u9020\u6210 " + n * 80 + "% \u653B\u51FB\u4F24\u5BB3"],
-        thorns: ["wall", "\u5C16\u523A\u56F4\u680F", 4, 100, (n) => "\u53D7\u8FD1\u8EAB\u51B2\u51FB\u65F6\u53CD\u51FB " + n * 55 + "% \u653B\u51FB\u4F24\u5BB3"],
-        ward: ["wall", "\u6668\u5149\u5C4F\u969C", 4, 120, (n) => "\u5F00\u5C40\u83B7\u5F97 " + n * 100 + " \u70B9\u62A4\u76FE"],
-        repair: ["wall", "\u4FEE\u7F2E\u7AD9", 4, 130, (n) => "\u6BCF 5 \u79D2\u6062\u590D " + n * 22 + " \u70B9\u751F\u547D"],
-        fury: ["talent", "\u653B\u51FB \xB7 \u8FDE\u53D1", 3, 100, (n) => "\u5C04\u901F +" + n * 5 + "%"],
-        execute: ["talent", "\u21B3 \u65A9\u6740", 2, 220, (n) => "\u76EE\u6807\u751F\u547D\u4F4E\u4E8E 30% \u65F6\u76F4\u51FB\u589E\u4F24 " + n * 18 + "%", "fury"],
-        fort: ["talent", "\u9632\u5FA1 \xB7 \u94C1\u58C1", 3, 100, (n) => "\u9632\u7EBF\u51CF\u4F24 " + n * 4 + "%"],
-        bunker: ["talent", "\u21B3 \u5E87\u62A4", 2, 220, (n) => "\u8FDC\u7A0B\u653B\u57CE\u989D\u5916\u51CF\u4F24 " + n * 10 + "%", "fort"],
-        spark: ["talent", "\u5143\u7D20 \xB7 \u5171\u9E23", 3, 100, (n) => "\u5143\u7D20\u4E0E\u8054\u52A8\u589E\u4F24 " + n * 8 + "%"],
-        thunder: ["talent", "\u21B3 \u96F7\u9E23", 2, 220, (n) => "\u843D\u96F7\u51B7\u5374\u7F29\u77ED " + n + " \u79D2", "spark"],
-        blade: ["gear", "\u6B66\u5668 \xB7 \u7130\u7EB9\u5203", 5, 120, (n) => "\u6B66\u5668\u4F24\u5BB3 +" + n * 6 + "%"],
-        armor: ["gear", "\u9632\u5177 \xB7 \u5B88\u671B\u6218\u7532", 5, 100, (n) => "\u9632\u7EBF\u751F\u547D +" + n * 90],
-        charm: ["gear", "\u9970\u54C1 \xB7 \u661F\u8292\u5760", 5, 110, (n) => "\u66B4\u51FB\u7387 +" + n * 2 + "%"]
-      };
-      var level = (s2, k) => s2.forge?.[k] ?? 0;
-      function valid(s2) {
-        if (s2.forge === void 0) return true;
-        return !!s2.forge && typeof s2.forge === "object" && !Array.isArray(s2.forge) && Object.entries(s2.forge).every(
-          ([k, v]) => Object.hasOwn(items, k) && Number.isInteger(v) && v >= 0 && v <= items[k][2]
-        );
-      }
-      function offer(s2, k) {
-        const [tab, name, max, base, desc] = items[k], n = level(s2, k), cost = base * (1 + n) ** 2;
-        const need = items[k][5];
-        const status = need && level(s2, need) < 2 ? items[need][1].split(" \xB7 ")[1] + " 2\u7EA7\u89E3\u9501" : n === max ? "\u5DF2\u6EE1\u7EA7" : s2.gold < cost ? "\u91D1\u5E01\u4E0D\u8DB3" : "";
-        const label = (i) => tab === "gear" ? grades[i] : "Lv." + i;
-        const detail = label(n) + " \xB7 " + desc(n) + (n < max ? "<br>\u2191 " + label(n + 1) + " \xB7 " + desc(n + 1) : "");
-        return { name, n, cost, status, detail, tab };
-      }
-      function buy(s2, k) {
-        if (!Object.hasOwn(items, k) || s2.pending) return false;
-        const { n, cost, status } = offer(s2, k);
-        if (status) return false;
-        s2.gold -= cost;
-        s2.forge ??= {};
-        s2.forge[k] = n + 1;
-        return true;
-      }
-      function page(s2, tab, btn2) {
-        const nav = Object.entries(tabs).map(([id, name]) => btn2("work-" + id, name, id === tab ? "selected" : "")).join("");
-        const list = Object.keys(items).filter((k) => items[k][0] === tab).map((k) => {
-          const { n, name, cost, status, detail } = offer(s2, k);
-          const price = status && status !== "\u91D1\u5E01\u4E0D\u8DB3" ? status : "\u25C6 " + cost;
-          return btn2(
-            "forge-" + k,
-            "<em>" + price + "</em>" + name + "<small>" + detail + "</small>",
-            "row rank" + n,
-            !!status
-          );
-        }).join("");
-        return '<div class="strip">' + nav + "</div><p>\u70B9\u51FB\u6253\u9020\u6216\u5347\u9636 \xB7 \u81EA\u52A8\u88C5\u5907\uFF0C\u8DE8\u7AE0\u8282\u4FDD\u7559</p>" + list;
-      }
-      module.exports = { level, valid, items, tabs, buy, page, offer };
-    }
-  });
-
   // src/report.js
   var require_report = __commonJS({
     "src/report.js"(exports, module) {
@@ -791,6 +729,87 @@ aside:not(:empty) {
     }
   });
 
+  // src/workshop.js
+  var require_workshop = __commonJS({
+    "src/workshop.js"(exports, module) {
+      var grades = ["\u672A\u6253\u9020", "\u666E\u901A", "\u7CBE\u826F", "\u7A00\u6709", "\u53F2\u8BD7", "\u4F20\u8BF4"];
+      var tabs = { gear: "\u88C5\u5907", talent: "\u5929\u8D4B", wall: "\u57CE\u5899", art: "\u7EDD\u6280" };
+      var items = {
+        turret: ["wall", "\u57CE\u579B\u5F29\u70AE", 4, 160, (n) => "\u6BCF 2 \u79D2\u81EA\u52A8\u653B\u51FB\uFF0C\u9020\u6210 " + n * 80 + "% \u653B\u51FB\u4F24\u5BB3"],
+        thorns: ["wall", "\u5C16\u523A\u56F4\u680F", 4, 100, (n) => "\u53D7\u8FD1\u8EAB\u51B2\u51FB\u65F6\u53CD\u51FB " + n * 55 + "% \u653B\u51FB\u4F24\u5BB3"],
+        ward: ["wall", "\u6668\u5149\u5C4F\u969C", 4, 120, (n) => "\u5F00\u5C40\u83B7\u5F97 " + n * 100 + " \u70B9\u62A4\u76FE"],
+        repair: ["wall", "\u4FEE\u7F2E\u7AD9", 4, 130, (n) => "\u6BCF 5 \u79D2\u6062\u590D " + n * 22 + " \u70B9\u751F\u547D"],
+        fury: ["talent", "\u653B\u51FB \xB7 \u8FDE\u53D1", 3, 100, (n) => "\u5C04\u901F +" + n * 5 + "%"],
+        execute: ["talent", "\u21B3 \u65A9\u6740", 2, 220, (n) => "\u76EE\u6807\u751F\u547D\u4F4E\u4E8E 30% \u65F6\u76F4\u51FB\u589E\u4F24 " + n * 18 + "%", "fury"],
+        fort: ["talent", "\u9632\u5FA1 \xB7 \u94C1\u58C1", 3, 100, (n) => "\u9632\u7EBF\u51CF\u4F24 " + n * 4 + "%"],
+        bunker: ["talent", "\u21B3 \u5E87\u62A4", 2, 220, (n) => "\u8FDC\u7A0B\u653B\u57CE\u989D\u5916\u51CF\u4F24 " + n * 10 + "%", "fort"],
+        spark: ["talent", "\u5143\u7D20 \xB7 \u5171\u9E23", 3, 100, (n) => "\u5143\u7D20\u4E0E\u8054\u52A8\u589E\u4F24 " + n * 8 + "%"],
+        thunder: ["talent", "\u21B3 \u96F7\u9E23", 2, 220, (n) => "\u843D\u96F7\u51B7\u5374\u7F29\u77ED " + n + " \u79D2", "spark"],
+        blade: ["gear", "\u6B66\u5668 \xB7 \u7130\u7EB9\u5203", 5, 120, (n) => "\u6B66\u5668\u4F24\u5BB3 +" + n * 6 + "%"],
+        armor: ["gear", "\u9632\u5177 \xB7 \u5B88\u671B\u6218\u7532", 5, 100, (n) => "\u9632\u7EBF\u751F\u547D +" + n * 90],
+        charm: ["gear", "\u9970\u54C1 \xB7 \u661F\u8292\u5760", 5, 110, (n) => "\u66B4\u51FB\u7387 +" + n * 2 + "%"]
+      };
+      var skills = [
+        "\u989D\u5916\u98DE\u5200 +2",
+        "\u51BB\u7ED3\u65F6\u4F24\u5BB3\u53D8\u4E3A\u4E09\u500D",
+        "\u98CE\u66B4\u9891\u7387\u7FFB\u500D",
+        "\u5206\u8EAB\u7531\u4E24\u540D\u589E\u81F3\u56DB\u540D",
+        "\u6BCF\u6B21\u8109\u51B2\u4FEE\u590D 12 \u70B9\u9632\u7EBF",
+        "\u9ED1\u6D1E\u8109\u51B2\u4F24\u5BB3\u7FFB\u500D"
+      ];
+      skills.forEach((text, i) => {
+        items["art" + i] = [
+          "art",
+          ["\u7130\u6F6E", "\u971C\u88C2", "\u8FDE\u96F7", "\u5343\u5F71", "\u6625\u751F", "\u6E6E\u706D"][i],
+          2,
+          240,
+          (n) => ["\u57FA\u7840\u7EDD\u6280", "\u6301\u7EED\u65F6\u95F4 +1 \u79D2", "\u5EF6\u65F6\u5E76\u5F3A\u5316 \xB7 " + text][n]
+        ];
+      });
+      var level = (s2, k) => s2.forge?.[k] ?? 0;
+      function valid(s2) {
+        if (s2.forge === void 0) return true;
+        return !!s2.forge && typeof s2.forge === "object" && !Array.isArray(s2.forge) && Object.entries(s2.forge).every(
+          ([k, v]) => Object.hasOwn(items, k) && Number.isInteger(v) && v >= 0 && v <= items[k][2]
+        );
+      }
+      function offer(s2, k) {
+        const [tab, name, max, base, desc] = items[k], n = level(s2, k), cost = base * (1 + n) ** 2;
+        const need = items[k][5];
+        const R2 = require_campaign();
+        const hero = tab === "art" ? R2.heroes[Number(k.slice(3))] : null;
+        const status = hero && s2.round === 1 && s2.cleared < hero[1] ? hero[1] + "\u5173\u89E3\u9501" : need && level(s2, need) < 2 ? items[need][1].split(" \xB7 ")[1] + " 2\u7EA7\u89E3\u9501" : n === max ? "\u5DF2\u6EE1\u7EA7" : s2.gold < cost ? "\u91D1\u5E01\u4E0D\u8DB3" : "";
+        const label = (i) => tab === "gear" ? grades[i] : "Lv." + i;
+        const detail = label(n) + " \xB7 " + desc(n) + (n < max ? "<br>\u2191 " + label(n + 1) + " \xB7 " + desc(n + 1) : "");
+        return { name: hero ? hero[0] + " \xB7 " + name : name, n, cost, status, detail, tab };
+      }
+      function buy(s2, k) {
+        if (!Object.hasOwn(items, k) || s2.pending) return false;
+        const { n, cost, status } = offer(s2, k);
+        if (status) return false;
+        s2.gold -= cost;
+        s2.forge ??= {};
+        s2.forge[k] = n + 1;
+        return true;
+      }
+      function page(s2, tab, btn2) {
+        const nav = Object.entries(tabs).map(([id, name]) => btn2("work-" + id, name, id === tab ? "selected" : "")).join("");
+        const list = Object.keys(items).filter((k) => items[k][0] === tab).map((k) => {
+          const { n, name, cost, status, detail } = offer(s2, k);
+          const price = status && status !== "\u91D1\u5E01\u4E0D\u8DB3" ? status : "\u25C6 " + cost;
+          return btn2(
+            "forge-" + k,
+            "<em>" + price + "</em>" + name + "<small>" + detail + "</small>",
+            "row rank" + n,
+            !!status
+          );
+        }).join("");
+        return '<div class="strip">' + nav + "</div><p>\u70B9\u51FB\u6253\u9020\u6216\u5347\u9636 \xB7 \u81EA\u52A8\u88C5\u5907\uFF0C\u8DE8\u7AE0\u8282\u4FDD\u7559</p>" + list;
+      }
+      module.exports = { level, valid, items, tabs, buy, page, offer };
+    }
+  });
+
   // src/evolution.js
   var require_evolution = __commonJS({
     "src/evolution.js"(exports, module) {
@@ -1003,6 +1022,7 @@ aside:not(:empty) {
           auto: s2.auto,
           state: "play",
           time: 0,
+          art: W2.level(s2, "art" + s2.hero),
           life: p.hp,
           shield: 100 * W2.level(s2, "ward"),
           turret: W2.level(s2, "turret"),
@@ -1118,7 +1138,7 @@ aside:not(:empty) {
         if (i === 3) {
           if (b2.charge < 100) return false;
           b2.charge = 0;
-          b2.special = [5, 5, 4, 7, 6, 6][b2.h];
+          b2.special = [5, 5, 4, 7, 6, 6][b2.h] + (b2.art ? 1 : 0);
           b2.pulse = 0;
         }
         b2.report.casts[i]++;
@@ -1149,13 +1169,14 @@ aside:not(:empty) {
         if (b2.auto && b2.foes.some(active)) trigger(b2, 3);
         if (b2.special <= 0 || b2.pulse > 0) return;
         const h = b2.h;
-        b2.pulse = h === 2 ? 1 : 0.5;
+        b2.pulse = h === 2 && b2.art < 2 ? 1 : 0.5;
+        if (h === 4 && b2.art === 2) b2.life = min(b2.p.hp, b2.life + 12);
         for (const e of b2.foes.filter(active)) {
           if (h === 2) {
             fx(b2, "bolt", e);
             hurt(b2, e, b2.p.dmg * 1.8, true, "hero");
           }
-          if (h === 4 || h === 5) hurt(b2, e, b2.p.dmg * 0.66, false, "hero");
+          if (h === 4 || h === 5) hurt(b2, e, b2.p.dmg * (h === 5 && b2.art === 2 ? 1.32 : 0.66), false, "hero");
         }
       }
       function advance(b2, e, dt) {
@@ -1254,9 +1275,9 @@ aside:not(:empty) {
         if (!q) return;
         b2.volley++;
         const flame = b2.h === 0 && b2.special > 0;
-        const n = b2.p.count + (flame ? 2 : 0) + (b2.h === 0 && b2.volley % 5 === 0 ? 1 : 0);
+        const n = b2.p.count + (flame ? b2.art === 2 ? 4 : 2 : 0) + (b2.h === 0 && b2.volley % 5 === 0 ? 1 : 0);
         const origins = [180 + b2.facing * 17];
-        if (b2.h === 3 && b2.special > 0) origins.push(97, 263);
+        if (b2.h === 3 && b2.special > 0) origins.push(...b2.art === 2 ? [56, 118, 242, 304] : [97, 263]);
         for (const x of origins) {
           const a = Math.atan2(q.x - x, max(12, 447 - q.y));
           for (let i = 0; i < n; i++) {
@@ -1282,7 +1303,8 @@ aside:not(:empty) {
         const frozen = b2.frost > 0 || e.freeze > 0 || h === 1 && b2.special > 0;
         const crit = b2.rng() < b2.p.crit;
         let dmg = p.damage * (crit ? b2.p.burst : 1);
-        if (frozen) dmg *= h === 1 && b2.special > 0 || crit && c.ice ? 2 : 1;
+        if (frozen && h === 1 && b2.special > 0 && b2.art === 2) dmg *= 3;
+        else if (frozen) dmg *= h === 1 && b2.special > 0 || crit && c.ice ? 2 : 1;
         if (h === 5) dmg *= 1 + 0.018 * min(b2.kills, 50);
         if (!p.fragment && e.hp < e.max * 0.3) dmg *= 1 + b2.p.execute;
         if (e.armor > 0) dmg *= 0.5;
@@ -1936,7 +1958,7 @@ aside:not(:empty) {
             c.restore();
           }
           const k = Math.floor((b2.cast || time * 0.6 % 1) * 24);
-          for (const x of b2.special > 0 && b2.h === 3 ? [97, 263, 180] : [180]) {
+          for (const x of b2.special > 0 && b2.h === 3 ? b2.art === 2 ? [56, 118, 242, 304, 180] : [97, 263, 180] : [180]) {
             c.globalAlpha = x === 180 ? 1 : 0.65;
             hero(b2.h, b2.cast ? 0 : 1, x, 455, 84, k, b2.facing);
           }

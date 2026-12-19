@@ -85,6 +85,7 @@ function battle(s, rng = Math.random) {
     auto: s.auto,
     state: 'play',
     time: 0,
+    art: W.level(s, 'art' + s.hero),
     life: p.hp,
     shield: 100 * W.level(s, 'ward'),
     turret: W.level(s, 'turret'),
@@ -205,7 +206,7 @@ function trigger(b, i) {
   if (i === 3) {
     if (b.charge < 100) return false
     b.charge = 0
-    b.special = [5, 5, 4, 7, 6, 6][b.h]
+    b.special = [5, 5, 4, 7, 6, 6][b.h] + (b.art ? 1 : 0)
     b.pulse = 0
   }
   b.report.casts[i]++
@@ -239,13 +240,14 @@ function skills(b, dt) {
   if (b.auto && b.foes.some(active)) trigger(b, 3)
   if (b.special <= 0 || b.pulse > 0) return
   const h = b.h
-  b.pulse = h === 2 ? 1 : 0.5
+  b.pulse = h === 2 && b.art < 2 ? 1 : 0.5
+  if (h === 4 && b.art === 2) b.life = min(b.p.hp, b.life + 12)
   for (const e of b.foes.filter(active)) {
     if (h === 2) {
       fx(b, 'bolt', e)
       hurt(b, e, b.p.dmg * 1.8, true, 'hero')
     }
-    if (h === 4 || h === 5) hurt(b, e, b.p.dmg * 0.66, false, 'hero')
+    if (h === 4 || h === 5) hurt(b, e, b.p.dmg * (h === 5 && b.art === 2 ? 1.32 : 0.66), false, 'hero')
   }
 }
 function advance(b, e, dt) {
@@ -344,9 +346,9 @@ function volley(b) {
   if (!q) return
   b.volley++
   const flame = b.h === 0 && b.special > 0
-  const n = b.p.count + (flame ? 2 : 0) + (b.h === 0 && b.volley % 5 === 0 ? 1 : 0)
+  const n = b.p.count + (flame ? (b.art === 2 ? 4 : 2) : 0) + (b.h === 0 && b.volley % 5 === 0 ? 1 : 0)
   const origins = [180 + b.facing * 17]
-  if (b.h === 3 && b.special > 0) origins.push(97, 263)
+  if (b.h === 3 && b.special > 0) origins.push(...(b.art === 2 ? [56, 118, 242, 304] : [97, 263]))
   for (const x of origins) {
     const a = Math.atan2(q.x - x, max(12, 447 - q.y))
     for (let i = 0; i < n; i++) {
@@ -372,7 +374,8 @@ function impact(b, p, e) {
   const frozen = b.frost > 0 || e.freeze > 0 || (h === 1 && b.special > 0)
   const crit = b.rng() < b.p.crit
   let dmg = p.damage * (crit ? b.p.burst : 1)
-  if (frozen) dmg *= (h === 1 && b.special > 0) || (crit && c.ice) ? 2 : 1
+  if (frozen && h === 1 && b.special > 0 && b.art === 2) dmg *= 3
+  else if (frozen) dmg *= (h === 1 && b.special > 0) || (crit && c.ice) ? 2 : 1
   if (h === 5) dmg *= 1 + 0.018 * min(b.kills, 50)
   if (!p.fragment && e.hp < e.max * 0.3) dmg *= 1 + b.p.execute
   if (e.armor > 0) dmg *= 0.5

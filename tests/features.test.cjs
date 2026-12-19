@@ -166,3 +166,28 @@ test('城墙护盾吸收、反击、自动弩炮和定时修复', () => {
   advance(b, 5.1)
   a.ok(b.fireAt > 5 && b.life === before + 22)
 })
+test('六名守卫独立进化且锁定角色不可购买', () => {
+  const s = R.fresh()
+  s.gold = 99999
+  a.ok(!W.buy(s, 'art1'))
+  s.round = 2
+  for (let i = 0; i < 6; i++) {
+    s.hero = i
+    const start = B.battle(s)
+    a.equal(start.art, 0)
+    for (let j = 0; j < 2; j++) a.ok(W.buy(s, 'art' + i))
+    const b = B.battle(s)
+    for (const v of [start, b]) {
+      v.charge = 100
+      v.life -= 50
+      B.trigger(v, 3)
+    }
+    a.equal(b.special, start.special + 1)
+    advance(b, 0.2)
+    advance(start, 0.2)
+    if (i === 0 || i === 3) a.ok(b.shots.length > start.shots.length)
+    if (i === 2) a.ok(b.pulse < start.pulse)
+    if (i === 4) a.ok(b.life > start.life)
+    if (i === 5) a.ok(b.report.damage.hero > start.report.damage.hero)
+  }
+})

@@ -513,7 +513,11 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       c.restore()
     }
     const k = Math.floor((b.cast || (time * 0.6) % 1) * 24)
-    for (const x of b.special > 0 && b.h === 3 ? [97, 263, 180] : [180]) {
+    for (const x of b.special > 0 && b.h === 3
+      ? b.art === 2
+        ? [56, 118, 242, 304, 180]
+        : [97, 263, 180]
+      : [180]) {
       c.globalAlpha = x === 180 ? 1 : 0.65
       hero(b.h, b.cast ? 0 : 1, x, 455, 84, k, b.facing)
     }
