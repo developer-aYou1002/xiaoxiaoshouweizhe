@@ -278,7 +278,7 @@ function pause() {
         .filter(([id]) => b.evo[id])
         .map((path) => path[3][b.w])
         .join('、') || '尚未进化'
-    }</small><p>松手自动攻击，按住拖动瞄准。</p><p>疾射提高攻速，冰封阻止敌人行动，落雷轰击最多七名敌人。</p><p>${R.heroes[b.h][3]} · ${R.heroes[b.h][4]}。击杀或等待可充能，满能且冷却结束后可释放。</p>${sound()}`,
+    }</small><p>松手自动攻击，按住拖动瞄准。</p><p>疾射提高攻速，冰封阻止敌人行动，落雷轰击最多七名敌人。</p><p>${R.heroes[b.h][3]} · ${R.heroes[b.h][4]}。${RANGER_DEMO ? '试装绝技可连续点击，自动模式在效果结束后再次释放。' : '击杀或等待可充能，满能且冷却结束后可释放。'}</p>${sound()}`,
     (b.mode === 'endless' ? btn('retire', '撤离并结算') : btn('camp', '回营 · 放弃本场收益')) +
       btn('resume', '继续战斗', 'main'),
   )

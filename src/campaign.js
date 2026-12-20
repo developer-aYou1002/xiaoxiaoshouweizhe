@@ -15,12 +15,12 @@ const heroes = [
   ['深渊领主', 90, '每次击杀增加本关攻击，最多叠加 50 次', '深渊黑洞', '牵引敌人并持续造成范围伤害 6 秒'],
 ]
 // 试装页使用独立的内存战役，解锁表同时用于图鉴、地图和通关提示。
-const freeLoadout = typeof RANGER_DEMO !== 'undefined' && RANGER_DEMO
-if (freeLoadout) {
+const trialMode = typeof RANGER_DEMO !== 'undefined' && RANGER_DEMO
+if (trialMode) {
   for (const item of [...heroes, ...weapons]) item[1] = 0
 }
 function weaponLocked(s) {
-  return !freeLoadout && s.locked
+  return !trialMode && s.locked
 }
 const upgrades = {
   power: ['基础攻击', '每级 +10%', 30],
@@ -31,7 +31,11 @@ const upgrades = {
   gold: ['金币收益', '每级 +6%', 15],
   luck: ['幸运', '提高稀有和史诗强化出现率', 10],
   refresh: ['刷新机会', '每次选卡额外刷新一次', 3],
-  hero: ['角色修炼', '当前角色伤害 +8%，技能冷却缩短 3%', 10],
+  hero: [
+    '角色修炼',
+    trialMode ? '当前角色伤害 +8%，试装绝技无冷却' : '当前角色伤害 +8%，技能冷却缩短 3%',
+    10,
+  ],
   weapon: ['武器精锻', '当前武器伤害 +9%，每五级增加一枚', 10],
 }
 const cards = {
@@ -241,6 +245,7 @@ module.exports = {
   chapter,
   unlocked,
   weaponLocked,
+  trialMode,
   select,
   level,
   price,

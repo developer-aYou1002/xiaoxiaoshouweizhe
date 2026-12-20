@@ -20,7 +20,8 @@ test('试装页18种组合、六个专属技能、章内换装及正式版隔离
     const draw = CanvasRenderingContext2D.prototype.fillText
     window.labels = new Set()
     CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
-      window.labels.add(text)
+      // 只计入技能生效飘字，排除底部常驻技能名称。
+      if (args[0] === 180 && args[1] > 365 && args[1] <= 396) window.labels.add(text)
       return draw.call(this, text, ...args)
     }
   })
@@ -32,6 +33,14 @@ test('试装页18种组合、六个专属技能、章内换装及正式版隔离
   formal.search = new URL(base).search
   await p.goto(formal.href)
   await tap('start')
+  await tap('skill-3')
+  assert.equal(
+    await p.evaluate((name) => {
+      advance(1)
+      return labels.has(name)
+    }, heroes[0][3]),
+    false,
+  )
   await tap('pause')
   await tap('camp')
   const original = await read()
@@ -61,6 +70,21 @@ test('试装页18种组合、六个专属技能、章内换装及正式版隔离
       )
       assert.equal(await button('skill-3').innerText(), heroes[h][3])
       if (w === 0) {
+        // 两次释放间清掉上次的短暂飘字，确认第二次也确实触发。
+        for (let repeat = 0; repeat < 2; repeat++) {
+          await tap('skill-3')
+          assert.ok(
+            await p.evaluate((name) => {
+              labels.clear()
+              advance(1)
+              const shown = labels.has(name)
+              advance(5)
+              labels.clear()
+              return shown
+            }, heroes[h][3]),
+            heroes[h][3],
+          )
+        }
         const cast = await p.evaluate((name) => {
           for (let i = 0; i < 22; i++) {
             advance(10)
@@ -71,6 +95,36 @@ test('试装页18种组合、六个专属技能、章内换装及正式版隔离
           return false
         }, heroes[h][3])
         assert.ok(cast, heroes[h][3])
+      }
+      if (w === 1) {
+        await tap('auto')
+        const auto = await p.evaluate((name) => {
+          labels.clear()
+          advance(20)
+          const first = labels.has(name)
+          labels.clear()
+          advance(10)
+          const repeated = labels.has(name)
+          labels.clear()
+          advance(65)
+          return [first, repeated, labels.has(name)]
+        }, heroes[h][3])
+        assert.deepEqual(auto, [true, false, true])
+        await tap('auto')
+      }
+      if (w === 2) {
+        const common = await p.evaluate(() => {
+          const cast = () => {
+            labels.clear()
+            for (let i = 0; i < 3; i++) document.querySelector('[data-do="skill-' + i + '"]').click()
+            advance(1)
+            return ['疾射', '冰封', '落雷'].filter((name) => labels.has(name))
+          }
+          const first = cast()
+          advance(5)
+          return [first, cast()]
+        })
+        assert.deepEqual(common, [['疾射', '冰封', '落雷'], []])
       }
       if (!h && !w) {
         await p.evaluate(() => {

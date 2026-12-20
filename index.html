@@ -1057,7 +1057,7 @@ aside:not(:empty) {
           burst: 1.6 + 0.1 * l("burst"),
           interval: [0.405, 0.64, 0.54][w] / (1 + 0.05 * W2.level(s2, "fury") + 0.05 * l("speed") + 0.03 * m[1] + 0.18 * (c.speed || 0) + (h === 0 ? 0.15 : 0)),
           count: [3, 2, 2][w] + (c.multi || 0) + Math.floor(l("weapon") / 5) + (advanced ? 1 : 0),
-          cooldown: 15 * (1 - 0.03 * l("hero")),
+          cooldown: R2.trialMode ? 0 : 15 * (1 - 0.03 * l("hero")),
           execute: W2.level(s2, "execute") * 0.18,
           resist: W2.level(s2, "fort") * 0.04,
           shelter: W2.level(s2, "bunker") * 0.1,
@@ -1129,7 +1129,7 @@ aside:not(:empty) {
           rapid: 0,
           frost: 0,
           special: 0,
-          charge: 0,
+          charge: R2.trialMode ? 100 : 0,
           pulse: 0,
           tier: s2.tier ?? 0,
           speedFactor: (mod.speed ?? 1) * (1 + 0.08 * (s2.tier ?? 0)),
@@ -1229,7 +1229,7 @@ aside:not(:empty) {
         if (b2.state !== "play" || !(i >= 0 && i < 4) || b2.cd[i] > 0) return false;
         if (i === 3) {
           if (b2.charge < 100) return false;
-          b2.charge = 0;
+          if (!R2.trialMode) b2.charge = 0;
           b2.special = [5, 5, 4, 7, 6, 6][b2.h] + (b2.art ? 1 : 0);
           b2.pulse = 0;
         }
@@ -1259,7 +1259,7 @@ aside:not(:empty) {
         b2.special -= dt;
         b2.pulse -= dt;
         b2.charge = min(100, b2.charge + dt * 5);
-        if (b2.auto && b2.foes.some(active)) trigger(b2, 3);
+        if (b2.auto && (!R2.trialMode || b2.special <= 0) && b2.foes.some(active)) trigger(b2, 3);
         if (b2.special <= 0 || b2.pulse > 0) return;
         const h = b2.h;
         b2.pulse = h === 2 && b2.art < 2 ? 1 : 0.5;
@@ -1714,12 +1714,12 @@ aside:not(:empty) {
         ["\u68EE\u6797\u7CBE\u7075", 70, "\u547D\u4E2D\u9644\u52A0\u6301\u7EED\u6BD2\u4F24", "\u8346\u68D8\u9886\u57DF", "\u7F20\u7ED5\u5E76\u6301\u7EED\u4F24\u5BB3\u5168\u573A\u654C\u4EBA 6 \u79D2"],
         ["\u6DF1\u6E0A\u9886\u4E3B", 90, "\u6BCF\u6B21\u51FB\u6740\u589E\u52A0\u672C\u5173\u653B\u51FB\uFF0C\u6700\u591A\u53E0\u52A0 50 \u6B21", "\u6DF1\u6E0A\u9ED1\u6D1E", "\u7275\u5F15\u654C\u4EBA\u5E76\u6301\u7EED\u9020\u6210\u8303\u56F4\u4F24\u5BB3 6 \u79D2"]
       ];
-      var freeLoadout = false;
-      if (freeLoadout) {
+      var trialMode = false;
+      if (trialMode) {
         for (const item of [...heroes2, ...weapons]) item[1] = 0;
       }
       function weaponLocked(s2) {
-        return !freeLoadout && s2.locked;
+        return !trialMode && s2.locked;
       }
       var upgrades2 = {
         power: ["\u57FA\u7840\u653B\u51FB", "\u6BCF\u7EA7 +10%", 30],
@@ -1730,7 +1730,11 @@ aside:not(:empty) {
         gold: ["\u91D1\u5E01\u6536\u76CA", "\u6BCF\u7EA7 +6%", 15],
         luck: ["\u5E78\u8FD0", "\u63D0\u9AD8\u7A00\u6709\u548C\u53F2\u8BD7\u5F3A\u5316\u51FA\u73B0\u7387", 10],
         refresh: ["\u5237\u65B0\u673A\u4F1A", "\u6BCF\u6B21\u9009\u5361\u989D\u5916\u5237\u65B0\u4E00\u6B21", 3],
-        hero: ["\u89D2\u8272\u4FEE\u70BC", "\u5F53\u524D\u89D2\u8272\u4F24\u5BB3 +8%\uFF0C\u6280\u80FD\u51B7\u5374\u7F29\u77ED 3%", 10],
+        hero: [
+          "\u89D2\u8272\u4FEE\u70BC",
+          trialMode ? "\u5F53\u524D\u89D2\u8272\u4F24\u5BB3 +8%\uFF0C\u8BD5\u88C5\u7EDD\u6280\u65E0\u51B7\u5374" : "\u5F53\u524D\u89D2\u8272\u4F24\u5BB3 +8%\uFF0C\u6280\u80FD\u51B7\u5374\u7F29\u77ED 3%",
+          10
+        ],
         weapon: ["\u6B66\u5668\u7CBE\u953B", "\u5F53\u524D\u6B66\u5668\u4F24\u5BB3 +9%\uFF0C\u6BCF\u4E94\u7EA7\u589E\u52A0\u4E00\u679A", 10]
       };
       var cards2 = {
@@ -1915,6 +1919,7 @@ aside:not(:empty) {
         chapter,
         unlocked,
         weaponLocked,
+        trialMode,
         select,
         level,
         price,
@@ -3629,7 +3634,7 @@ aside:not(:empty) {
     b.aim = null;
     panel(
       "\u6218\u6597\u6682\u505C",
-      `<h2>${b.mode === "endless" ? "\u7B2C " + b.wave + " \u6CE2" : "\u7B2C " + b.stage + " \u5173"} \xB7 ${b.title}</h2>${stats(b.p)}<small>${R.weapons[b.w][0]} \xB7 ${Evo.paths.filter(([id]) => b.evo[id]).map((path) => path[3][b.w]).join("\u3001") || "\u5C1A\u672A\u8FDB\u5316"}</small><p>\u677E\u624B\u81EA\u52A8\u653B\u51FB\uFF0C\u6309\u4F4F\u62D6\u52A8\u7784\u51C6\u3002</p><p>\u75BE\u5C04\u63D0\u9AD8\u653B\u901F\uFF0C\u51B0\u5C01\u963B\u6B62\u654C\u4EBA\u884C\u52A8\uFF0C\u843D\u96F7\u8F70\u51FB\u6700\u591A\u4E03\u540D\u654C\u4EBA\u3002</p><p>${R.heroes[b.h][3]} \xB7 ${R.heroes[b.h][4]}\u3002\u51FB\u6740\u6216\u7B49\u5F85\u53EF\u5145\u80FD\uFF0C\u6EE1\u80FD\u4E14\u51B7\u5374\u7ED3\u675F\u540E\u53EF\u91CA\u653E\u3002</p>${sound()}`,
+      `<h2>${b.mode === "endless" ? "\u7B2C " + b.wave + " \u6CE2" : "\u7B2C " + b.stage + " \u5173"} \xB7 ${b.title}</h2>${stats(b.p)}<small>${R.weapons[b.w][0]} \xB7 ${Evo.paths.filter(([id]) => b.evo[id]).map((path) => path[3][b.w]).join("\u3001") || "\u5C1A\u672A\u8FDB\u5316"}</small><p>\u677E\u624B\u81EA\u52A8\u653B\u51FB\uFF0C\u6309\u4F4F\u62D6\u52A8\u7784\u51C6\u3002</p><p>\u75BE\u5C04\u63D0\u9AD8\u653B\u901F\uFF0C\u51B0\u5C01\u963B\u6B62\u654C\u4EBA\u884C\u52A8\uFF0C\u843D\u96F7\u8F70\u51FB\u6700\u591A\u4E03\u540D\u654C\u4EBA\u3002</p><p>${R.heroes[b.h][3]} \xB7 ${R.heroes[b.h][4]}\u3002${false ? "\u8BD5\u88C5\u7EDD\u6280\u53EF\u8FDE\u7EED\u70B9\u51FB\uFF0C\u81EA\u52A8\u6A21\u5F0F\u5728\u6548\u679C\u7ED3\u675F\u540E\u518D\u6B21\u91CA\u653E\u3002" : "\u51FB\u6740\u6216\u7B49\u5F85\u53EF\u5145\u80FD\uFF0C\u6EE1\u80FD\u4E14\u51B7\u5374\u7ED3\u675F\u540E\u53EF\u91CA\u653E\u3002"}</p>${sound()}`,
       (b.mode === "endless" ? btn("retire", "\u64A4\u79BB\u5E76\u7ED3\u7B97") : btn("camp", "\u56DE\u8425 \xB7 \u653E\u5F03\u672C\u573A\u6536\u76CA")) + btn("resume", "\u7EE7\u7EED\u6218\u6597", "main")
     );
   }

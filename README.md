@@ -65,7 +65,7 @@ npm start
 
 [手机试装入口](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html) · [本地试装](http://127.0.0.1:4173/ranger.html)
 
-顶部第一排左侧为全场 2D，旁边为 2D 版 [焰心](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html#4)、[绒兔](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html#5) 和 [侠影](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html#6)，第二排是 3D 版尖帽、灵狐和幼龙。点击左侧可切回原版。试装页使用与正式版相同的战斗、关卡与强化逻辑。试装页从第一关起开放六名守卫和三种兵器。选完强化或暂停回营后可继续换装，本章已选强化按对应兵器生效。技能仍需正常充能。每次刷新从第一关开始，进度仅存于页面内存。全场 2D 同时改变六位守卫和敌人的外观，正式版不加载试装图集。
+顶部第一排左侧为全场 2D，旁边为 2D 版 [焰心](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html#4)、[绒兔](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html#5) 和 [侠影](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html#6)，第二排是 3D 版尖帽、灵狐和幼龙。点击左侧可切回原版。试装页使用与正式版相同的战斗、关卡与强化逻辑。试装页从第一关起开放六名守卫和三种兵器。选完强化或暂停回营后可继续换装，本章已选强化按对应兵器生效。右下角人物绝技开场即可连点，重复释放会刷新效果。自动模式在效果结束且有敌人时再次施放。疾射、冰封和落雷仍按原冷却释放。每次刷新从第一关开始，进度仅存于页面内存。全场 2D 同时改变六位守卫和敌人的外观，正式版不加载试装图集。
 
 用 `npm run render:ranger` 重新烘焙三套 Three.js 模型。每套图集前两行为 48 帧营地待机，后两行分别为 24 帧攻击与 24 帧战场待机。运行 `npm run build` 生成离线试装页和游戏主页。
 

@@ -37,7 +37,7 @@ function stats(s) {
         0.18 * (c.speed || 0) +
         (h === 0 ? 0.15 : 0)),
     count: [3, 2, 2][w] + (c.multi || 0) + Math.floor(l('weapon') / 5) + (advanced ? 1 : 0),
-    cooldown: 15 * (1 - 0.03 * l('hero')),
+    cooldown: R.trialMode ? 0 : 15 * (1 - 0.03 * l('hero')),
     execute: W.level(s, 'execute') * 0.18,
     resist: W.level(s, 'fort') * 0.04,
     shelter: W.level(s, 'bunker') * 0.1,
@@ -114,7 +114,7 @@ function battle(s, rng = Math.random, mod = {}) {
     rapid: 0,
     frost: 0,
     special: 0,
-    charge: 0,
+    charge: R.trialMode ? 100 : 0,
     pulse: 0,
     tier: s.tier ?? 0,
     speedFactor: (mod.speed ?? 1) * (1 + 0.08 * (s.tier ?? 0)),
@@ -219,7 +219,7 @@ function trigger(b, i) {
   if (b.state !== 'play' || !(i >= 0 && i < 4) || b.cd[i] > 0) return false
   if (i === 3) {
     if (b.charge < 100) return false
-    b.charge = 0
+    if (!R.trialMode) b.charge = 0
     b.special = [5, 5, 4, 7, 6, 6][b.h] + (b.art ? 1 : 0)
     b.pulse = 0
   }
@@ -252,7 +252,8 @@ function skills(b, dt) {
   b.special -= dt
   b.pulse -= dt
   b.charge = min(100, b.charge + dt * 5)
-  if (b.auto && b.foes.some(active)) trigger(b, 3)
+  // 试装手动可立即重放，自动模式等本次效果结束，避免每个模拟步重复触发。
+  if (b.auto && (!R.trialMode || b.special <= 0) && b.foes.some(active)) trigger(b, 3)
   if (b.special <= 0 || b.pulse > 0) return
   const h = b.h
   b.pulse = h === 2 && b.art < 2 ? 1 : 0.5
