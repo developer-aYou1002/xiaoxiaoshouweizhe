@@ -156,3 +156,30 @@ test('全场 2D 四类敌人和五章首领的步态、攻墙、受击及倒地'
   })
   a.deepEqual(result, [36, []])
 })
+
+test('四种特性怪的装扮与基础外形不同，动画无裁切', async (t) => {
+  const browser = await chromium.launch({ channel: 'chrome' })
+  t.after(() => browser.close())
+  const p = await browser.newPage()
+  await p.addScriptTag({ content: 'var module={};' + require('fs').readFileSync('赤焰游侠/怪物.js', 'utf8') })
+  const results = await p.evaluate(() => {
+    const draw = module.exports(),
+      seen = new Set(),
+      bad = []
+    for (const kind of ['normal', 'guard', 'runner', 'elite'])
+      for (const trait of [null, 'medic', 'split', 'bomb', 'caller'])
+        for (let mode = 0; mode < 3; mode++)
+          for (let k = 0; k < 24; k++) {
+            const img = draw({ kind, trait, dead: mode === 2 }, 0, mode, k / 24)
+            if (!k && !mode) seen.add(img.toDataURL())
+            const data = img.getContext('2d').getImageData(0, 0, 160, 160).data
+            for (let j = 0; j < 160; j++)
+              if ([j, 159 * 160 + j, j * 160, j * 160 + 159].some((x) => data[x * 4 + 3])) {
+                bad.push([kind, trait, mode, k])
+                break
+              }
+          }
+    return [seen.size, bad]
+  })
+  a.deepEqual(results, [20, []])
+})

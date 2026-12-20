@@ -144,5 +144,32 @@ module.exports = function effects(c) {
     const hit = b.fx.findLast((f) => f.t < 0.105 && (f.type === 'wall' || (f.crit && b.w === 1)))
     if (hit) c.translate(2 * sin(hit.t * 128), 2 * cos(hit.t * 96))
   }
-  return { aura, trail, impact, bind, camera, reduced }
+  function foe(e, b) {
+    if (!e.boss && !e.trait) return
+    const ink = e.boss ? ['#ffe59f', '#ff6849', '#b8fbff', '#bfff6a', '#df91ff'][b.chapter] : '#ffe188'
+    if (e.windup || e.fuse) {
+      const progress = e.windup ? 1 - e.windup / (e.enraged ? 1.3 : 1.9) : 1 - e.fuse / 1.45
+      at(e.x, e.y + 21, 0, () => {
+        c.scale(1, 0.37)
+        ring(0, 0, 64 - progress * 27, ink, 4)
+        c.rotate(b.time * 3)
+        for (let i = 0; i < 6; i++) {
+          c.rotate(PI / 3)
+          shape('M41 -5L32 0L41 5Z', ink)
+        }
+      })
+    }
+    if (e.dead)
+      at(e.x, e.y - 30 * e.dead, 0, () => {
+        const u = e.dead / 0.44
+        c.globalAlpha = 1 - u
+        ring(0, 0, u * (e.boss ? 92 : 38), ink, 4)
+        if (e.boss)
+          for (let i = 0; i < 9; i++) {
+            c.rotate((2 * PI) / 9)
+            at(0, -u * 74, u * 6, () => shape('M-4 0L0 -15L5 1L0 8Z', ink, '#fff'))
+          }
+      })
+  }
+  return { foe, aura, trail, impact, bind, camera, reduced }
 }

@@ -128,7 +128,15 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       mode = e.dead ? 2 : e.y >= 424 ? 1 : 0
     if (e.child) size *= 0.74
     const recoil = Math.max(0, e.hit / 0.21)
-    const k = e.dead ? e.dead / 0.44 : mode === 1 ? Math.min(1, (0.95 - e.attack) / 0.43) : e.phase % 1
+    if (e.windup && !e.dead) mode = 1
+    const k =
+      e.windup && !e.dead
+        ? 1 - e.windup / (e.enraged ? 1.3 : 1.9)
+        : e.dead
+          ? e.dead / 0.44
+          : mode === 1
+            ? Math.min(1, (0.95 - e.attack) / 0.43)
+            : e.phase % 1
     c.save()
     if (e.dead) c.globalAlpha = 1 - k
     if (!aim && target === e && !e.dead) mark(e.x, e.y, size * 0.43)
@@ -156,6 +164,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     )
     c.restore()
     fxArt.bind(e, b)
+    fxArt.foe(e, b)
     if (e.cover && !e.dead) {
       const x = e.x,
         y = e.y
@@ -743,7 +752,11 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       const ctx = tmp.getContext('2d')
       if (monsters) {
         const frame = monsters(
-          { kind: big ? 'elite' : ['guard', 'runner'].includes(id) ? id : 'normal', boss: boss ? id : null },
+          {
+            trait: Object.hasOwn(traits, id) ? id : null,
+            kind: big ? 'elite' : ['guard', 'runner'].includes(id) ? id : 'normal',
+            boss: boss ? id : null,
+          },
           boss ? Number(id.slice(4)) : 0,
           0,
           0,

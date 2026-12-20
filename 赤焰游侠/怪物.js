@@ -19,18 +19,18 @@ module.exports = function monsterFrames() {
   return (e, chapter, mode, t) => {
     const hurt = !e.dead && e.hit > 0
     const step = Math.min(23, Math.floor(t * 24))
-    const key = [e.boss || e.kind, mode, step, hurt].join('/')
+    const key = [e.boss || e.kind, e.trait, mode, step, hurt].join('/')
     if (!cache.has(key)) {
       if (cache.size >= 384) cache.delete(cache.keys().next().value)
       const frame = document.createElement('canvas')
       frame.width = frame.height = 160
-      draw(frame.getContext('2d'), e.kind, e.boss ? chapter : -1, mode, step / 24, hurt)
+      draw(frame.getContext('2d'), e.kind, e.boss ? chapter : -1, mode, step / 24, hurt, e.trait)
       cache.set(key, frame)
     }
     return cache.get(key)
   }
 }
-function draw(c, kind, king, mode, t, hurt) {
+function draw(c, kind, king, mode, t, hurt, trait) {
   const boss = king >= 0,
     heavy = kind === 'elite',
     fast = kind === 'runner',
@@ -81,6 +81,21 @@ function draw(c, kind, king, mode, t, hurt) {
     c.rotate(t * 0.6)
     c.scale(1 - 0.28 * t, 1 - 0.54 * t)
   }
+  // 各王的肩甲轮廓同时表现蓄力与挥击。
+  if (boss)
+    for (const s of sides)
+      part(s * 30, 8 + bob, s * (step * 0.08 + strike * 0.44), s, () => {
+        const armor = [
+          'M-6 1L24 -16L34 1L27 26L6 29Z',
+          'M-7 3Q22 1 18 -36L27 -21L34 -28Q39 15 18 29L5 24Z',
+          'M-8 4L14 -25L16 -11L36 -24L28 11L36 7L22 29Z',
+          'M-6 2Q17 -6 15 -34Q39 -23 24 5L35 -3Q33 29 4 27Z',
+          'M-6 10Q16 -20 30 -32L25 -5L35 14L20 8L10 23Z',
+        ]
+        path(armor[king], shade)
+        path('M1 7L21 -4L14 15Z', shine, ink, 2)
+        dot(8, 11, 5, 5, gold, ink, 2)
+      })
   // 错开脚步与摆臂，脚掌落地时身体压低。
   for (const s of sides)
     part(s * (16 + 4 * step), 43 - 10 * Math.max(0, s * lift) + 4 * s * step, 0.18 * step, s, () => {
@@ -137,7 +152,30 @@ function draw(c, kind, king, mode, t, hurt) {
       ]
       path(crest[king], king === 2 ? cream : gold)
     }
-    if (heavy || shield) path('M0 -30L10 -18L0 -7L-10 -18Z', boss ? base : gold, ink, 3)
+    if (trait === 'medic') {
+      path('M-31 -17L-24 -43Q0 -53 24 -43L31 -17Q0 -25 -31 -17Z', cream)
+      path('M-4 -43H4V-37H11V-30H4V-23H-4V-30H-11V-37H-4Z', '#129473', null)
+    }
+    if (trait === 'split')
+      for (const s of sides)
+        part(20 * s, -33 + s * step * 4, 0, s, () => {
+          dot(0, 0, 16, 13, '#cd8cff', ink, 3)
+          dot(3, 0, 6, 8, cream, ink, 2)
+          dot(4, 1, 3, 5, ink, null)
+        })
+    if (trait === 'bomb') {
+      dot(0, -29, 19, 17, navy)
+      path('M-8 -43H6L5 -49H-7Z', gold, ink, 2)
+      path('M4 -46Q12 -56 21 -47', null, cream, 3)
+      dot(22, -46, 6 + 2 * lift, 6 + 2 * lift, '#ff6922', gold, 2)
+      path('M-7 -35L7 -22M7 -35L-7 -22', null, '#ff7952', 5)
+    }
+    if (trait === 'caller') {
+      path('M-32 -21Q-12 -29 -6 -51Q15 -48 31 -20Z', '#713ca5')
+      dot(0, -20, 36, 6, '#9a57c5', ink, 3)
+      path('M0 -39L4 -31L12 -28L0 -21L-11 -28L-4 -31Z', gold, ink, 2)
+    }
+    if (!trait && (heavy || shield)) path('M0 -30L10 -18L0 -7L-10 -18Z', boss ? base : gold, ink, 3)
     for (const s of sides)
       part(17 * s, 3, 0, s, () => {
         if (dead) path('M-6 -6L6 6M6 -6L-6 6', null, ink, 5)
@@ -163,6 +201,20 @@ function draw(c, kind, king, mode, t, hurt) {
       path('M-20 -10L0 -18L20 -10Q21 11 0 20Q-21 11 -20 -10Z', gold)
       path('M-14 -6L0 -12L14 -6Q15 7 0 14Q-15 7 -14 -6Z', navy, null)
       path('M0 -8L7 0L0 9L-7 0Z', shine, null)
+    })
+  if (boss)
+    part(-39 + 9 * strike, 20 + 8 * strike, 0.2 * step - 1.05 * strike, 1, () => {
+      path('M0 20V-20', null, ink, 9)
+      path('M0 18V-19', null, gold, 4)
+      const head = [
+        'M-19 -27H17V-4H-19Z',
+        'M-16 -4L-10 -33L1 -23L13 -29L19 -5Z',
+        'M0 -40L15 -18L0 -3L-14 -18Z',
+        'M-15 -11Q-24 -31 0 -36Q24 -31 16 -11L0 -4Z',
+        'M-17 -31L-7 -23L0 -39L8 -23L17 -31L12 -9L0 -4L-12 -9Z',
+      ]
+      path(head[king], base, ink, 3)
+      dot(0, -17, 6, 7, shine, cream, 2)
     })
   if (hurt) path('M40 -34L44 -46L49 -36L61 -37L54 -28L60 -18L48 -21L39 -14L40 -26L30 -31Z', gold, ink, 3)
 }
