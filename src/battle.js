@@ -1,6 +1,7 @@
 const { create, strike } = require('./report')
 const W = require('./workshop')
 const Evo = require('./evolution')
+const encounters = require('./encounters')
 const mobs = require('./monsters')
 const waves = require('./waves')
 const R = require('./campaign')
@@ -57,8 +58,9 @@ function stageInfo(n) {
     local,
     title: R.chapters[chapter],
     boss: local === 20 ? R.bosses[chapter] : null,
-    limit: 45 + chapter * 5 + local,
-    duration: 32 + (local % 5) + chapter + (local === 20 ? 2 : 0),
+    event: encounters.variant(local),
+    limit: 45 + chapter * 5 + local + (local === 8 ? 22 : local === 5 ? -8 : local === 15 ? 18 : 0),
+    duration: local === 15 ? 60 : 32 + (local % 5) + chapter + (local === 20 ? 2 : 0),
   }
 }
 // 全局成长对齐永久强化，章内成长随每章选卡重置。前六关逐步增加压力。
@@ -77,12 +79,15 @@ function battle(s, rng = Math.random, mod = {}) {
   const info = stageInfo(ticket.stage),
     p = stats(mod.progress === undefined ? s : { ...s, cleared: mod.progress })
   if (mod.endless) {
+    info.event = null
     info.limit = 46
     info.duration = 17
   }
   const b = {
     ...ticket,
     ...info,
+    crystal: info.event && info.local === 13 ? 6 : null,
+    survival: info.event && info.local === 15,
     p,
     rng,
     h: s.hero,
@@ -136,14 +141,18 @@ function battle(s, rng = Math.random, mod = {}) {
 }
 function spawn(b, y, lane) {
   const id = b.spawned++,
-    boss = id === b.baseCount - 1 ? b.boss : null
-  const big = !!boss || id % 12 === 7
+    leader = encounters.leader(b, id),
+    boss = leader?.name ?? null
+  const big = !!boss || (b.event && b.local === 5 ? id % 4 === 3 : id % 12 === 7)
   const kind = big
     ? 'elite'
     : ['normal', 'runner', 'normal', 'guard', 'normal', 'runner', 'normal'][(id + b.stage) % 7]
-  const x = lane ?? (y > 0 ? [72, 180, 287, 115, 226, 321][id] : 40 + ((id * 101 + b.stage * 37) % 280))
+  const x =
+    leader?.x ?? lane ?? (y > 0 ? [72, 180, 287, 115, 226, 321][id] : 40 + ((id * 101 + b.stage * 37) % 280))
   const hp = Math.ceil(
-    b.scale * (boss ? 1550 : big ? 426 : kind === 'guard' ? 187 : kind === 'runner' ? 94 : 127),
+    b.scale *
+      (b.event && b.local === 8 ? 0.59 : 1) *
+      (boss ? leader.hp : big ? 426 : kind === 'guard' ? 187 : kind === 'runner' ? 94 : 127),
   )
   const enemy = {
     id,
@@ -154,6 +163,8 @@ function spawn(b, y, lane) {
     trait: big ? null : mobs.trait(b.stage, id),
     castLeft: 1.4,
     boss,
+    style: leader?.style,
+    bounty: b.event && b.local === 4 && id % 3 === 0,
     big,
     hp,
     max: hp,
@@ -171,7 +182,7 @@ function spawn(b, y, lane) {
     next: boss ? b.time + 1.55 : Infinity,
     siege: 0,
   }
-  b.seen.add(boss ? 'boss' + b.chapter : kind)
+  b.seen.add(boss && !b.event ? 'boss' + b.chapter : kind)
   if (enemy.trait) b.seen.add(enemy.trait)
   b.foes.push(enemy)
   return enemy
@@ -198,7 +209,7 @@ function die(b, e) {
   if (e.trait === 'split') mobs.addPair(b, e)
   e.dead = 0.001
   b.kills++
-  b.coins += e.boss ? 120 : e.big ? 15 : 3
+  b.coins += e.bounty ? 9 : e.boss ? 120 : e.big ? 15 : 3
   b.charge = min(100, b.charge + (e.big ? 18 : 6))
 }
 function splash(b, e, r, d) {
@@ -306,6 +317,7 @@ function advance(b, e, dt) {
     fx(b, 'wall', { x: e.x, y: 451 }, { n })
   }
   if (e.boss && active(e)) {
+    const style = e.style ?? b.chapter
     if (!e.enraged && e.hp <= e.max * 0.5) {
       e.enraged = true
       mobs.addPair(b, e)
@@ -316,11 +328,11 @@ function advance(b, e, dt) {
     if (e.windup && (e.windup -= dt) <= 0) {
       e.windup = 0
       e.next = b.time + (e.enraged ? 2.1 : 3.1)
-      if (b.chapter === 0) e.dash = 0.35
-      if (b.chapter === 1) strike(b, e.enraged ? 156 : 96, 'boss')
-      if (b.chapter === 2) e.armor = 1.8
-      if (b.chapter === 3) e.hp = min(e.max, e.hp + 0.06 * e.max)
-      if (b.chapter === 4) {
+      if (style === 0) e.dash = 0.35
+      if (style === 1) strike(b, e.enraged ? 156 : 96, 'boss')
+      if (style === 2) e.armor = 1.8
+      if (style === 3) e.hp = min(e.max, e.hp + 0.06 * e.max)
+      if (style === 4) {
         e.speed += 9
         e.dash = 0.2
       }
@@ -485,7 +497,11 @@ function deployWave(b) {
   const wave = b.waves[0]
   if (wave && b.time >= wave.time) {
     b.waves.shift()
-    if (wave.count === 1) spawn(b, -24)
+    if (b.event && b.local === 18 && b.spawned === b.baseCount - 2) {
+      b.waves.length = 0
+      spawn(b, 15)
+      spawn(b, 15)
+    } else if (wave.count === 1) spawn(b, -24)
     else {
       for (let i = 0; i < wave.count; i++) {
         const row = Math.floor(i / 5)
@@ -528,7 +544,10 @@ function step(b, dt) {
   defend(b)
   Evo.ground(b, dt, hurt)
   skills(b, dt)
-  for (const e of b.foes) advance(b, e, dt)
+  for (const e of b.foes) {
+    advance(b, e, dt)
+    if (b.crystal) encounters.protect(b, e, fx)
+  }
   b.foes = b.foes.filter((e) => e.dead < 0.44)
   b.target = target(b)
   const q = b.aim || b.target
@@ -549,8 +568,10 @@ function step(b, dt) {
   b.shots = b.shots.filter((p) => !p.used && p.age < 3)
   for (const f of b.fx) f.t += dt
   b.fx = b.fx.filter((f) => f.t < 0.44)
-  if (!b.life) b.state = 'lost'
-  else if (b.kills === b.limit && !b.foes.length) {
+  if (!b.life || b.crystal === 0) b.state = 'lost'
+  else if (b.survival) {
+    if (b.time >= 60 - 1e-8) b.state = 'won'
+  } else if (b.kills === b.limit && !b.foes.length) {
     if (b.mode === 'endless') require('./endless').next(b, spawn)
     else b.state = 'won'
   }

@@ -1011,6 +1011,41 @@ aside:not(:empty) {
     }
   });
 
+  // src/encounters.js
+  var require_encounters = __commonJS({
+    "src/encounters.js"(exports, module) {
+      var calendar = {
+        4: ["\u91D1\u5E01\u8FD0\u9001", "\u51FB\u7834\u643A\u91D1\u5E01\u7684\u654C\u4EBA\uFF0C\u989D\u5916\u83B7\u5F97\u91D1\u5E01"],
+        5: ["\u7CBE\u82F1\u5C0F\u961F", "\u7CBE\u82F1\u66F4\u591A\uFF0C\u4F18\u5148\u51FB\u9000\u8FD1\u8EAB\u91CD\u7532"],
+        8: ["\u602A\u7269\u6F6E", "\u5C0F\u602A\u6210\u7FA4\u51FA\u73B0\uFF0C\u9002\u5408\u8303\u56F4\u4F24\u5BB3"],
+        10: ["\u5148\u950B\u7EDF\u9886", "\u672B\u6CE2\u7EDF\u9886\u84C4\u529B\u65F6\u7528\u843D\u96F7\u6253\u65AD"],
+        13: ["\u5B88\u62A4\u6C34\u6676", "\u62E6\u622A\u4E2D\u8DEF\u654C\u4EBA\uFF0C\u9632\u6B62\u6C34\u6676\u7834\u788E"],
+        15: ["\u9650\u65F6\u751F\u5B58", "\u9632\u7EBF\u575A\u6301 60 \u79D2\u5373\u53EF\u83B7\u80DC"],
+        18: ["\u53CC\u738B\u5939\u51FB", "\u4E24\u4F4D\u5B88\u5C06\u540C\u65F6\u51FA\u51FB\uFF0C\u6CE8\u610F\u84C4\u529B"]
+      };
+      function variant(local) {
+        const item = calendar[local];
+        return item ? { name: item[0], tip: item[1] } : null;
+      }
+      function leader(b2, id) {
+        if (id === b2.baseCount - 1 && b2.boss) return { name: b2.boss, style: b2.chapter, hp: 1550 };
+        if (!b2.event) return;
+        if (b2.local === 10 && id === b2.baseCount - 1) return { name: "\u5148\u950B\u7EDF\u9886", style: b2.chapter, hp: 950 };
+        if (b2.local === 18 && id >= b2.baseCount - 2) {
+          const left = id === b2.baseCount - 2;
+          return { name: left ? "\u7834\u57CE\u5C06" : "\u7194\u706B\u5C06", style: left ? 0 : 1, hp: 820, x: left ? 92 : 268 };
+        }
+      }
+      function protect(b2, e, fx) {
+        if (!b2.crystal || e.dead || e.struck || e.y < 360 || Math.abs(e.x - 180) > 65) return;
+        e.struck = true;
+        b2.crystal = Math.max(0, b2.crystal - (e.big ? 2 : 1));
+        fx(b2, "wall", { x: 180, y: 383 }, { n: "\u6C34\u6676\u53D7\u635F" });
+      }
+      module.exports = { variant, leader, protect };
+    }
+  });
+
   // src/waves.js
   var require_waves = __commonJS({
     "src/waves.js"(exports, module) {
@@ -1038,6 +1073,7 @@ aside:not(:empty) {
       var { create, strike } = require_report();
       var W2 = require_workshop();
       var Evo2 = require_evolution();
+      var encounters = require_encounters();
       var mobs = require_monsters();
       var waves = require_waves();
       var R2 = require_campaign();
@@ -1075,8 +1111,9 @@ aside:not(:empty) {
           local,
           title: R2.chapters[chapter],
           boss: local === 20 ? R2.bosses[chapter] : null,
-          limit: 45 + chapter * 5 + local,
-          duration: 32 + local % 5 + chapter + (local === 20 ? 2 : 0)
+          event: encounters.variant(local),
+          limit: 45 + chapter * 5 + local + (local === 8 ? 22 : local === 5 ? -8 : local === 15 ? 18 : 0),
+          duration: local === 15 ? 60 : 32 + local % 5 + chapter + (local === 20 ? 2 : 0)
         };
       }
       function enemyScale(info, round) {
@@ -1091,12 +1128,15 @@ aside:not(:empty) {
         if (!ticket) return null;
         const info = stageInfo(ticket.stage), p = stats2(mod.progress === void 0 ? s2 : { ...s2, cleared: mod.progress });
         if (mod.endless) {
+          info.event = null;
           info.limit = 46;
           info.duration = 17;
         }
         const b2 = {
           ...ticket,
           ...info,
+          crystal: info.event && info.local === 13 ? 6 : null,
+          survival: info.event && info.local === 15,
           p,
           rng,
           h: s2.hero,
@@ -1149,12 +1189,12 @@ aside:not(:empty) {
         return b2;
       }
       function spawn(b2, y, lane) {
-        const id = b2.spawned++, boss = id === b2.baseCount - 1 ? b2.boss : null;
-        const big = !!boss || id % 12 === 7;
+        const id = b2.spawned++, leader = encounters.leader(b2, id), boss = leader?.name ?? null;
+        const big = !!boss || (b2.event && b2.local === 5 ? id % 4 === 3 : id % 12 === 7);
         const kind = big ? "elite" : ["normal", "runner", "normal", "guard", "normal", "runner", "normal"][(id + b2.stage) % 7];
-        const x = lane ?? (y > 0 ? [72, 180, 287, 115, 226, 321][id] : 40 + (id * 101 + b2.stage * 37) % 280);
+        const x = leader?.x ?? lane ?? (y > 0 ? [72, 180, 287, 115, 226, 321][id] : 40 + (id * 101 + b2.stage * 37) % 280);
         const hp = Math.ceil(
-          b2.scale * (boss ? 1550 : big ? 426 : kind === "guard" ? 187 : kind === "runner" ? 94 : 127)
+          b2.scale * (b2.event && b2.local === 8 ? 0.59 : 1) * (boss ? leader.hp : big ? 426 : kind === "guard" ? 187 : kind === "runner" ? 94 : 127)
         );
         const enemy = {
           id,
@@ -1165,6 +1205,8 @@ aside:not(:empty) {
           trait: big ? null : mobs.trait(b2.stage, id),
           castLeft: 1.4,
           boss,
+          style: leader?.style,
+          bounty: b2.event && b2.local === 4 && id % 3 === 0,
           big,
           hp,
           max: hp,
@@ -1182,7 +1224,7 @@ aside:not(:empty) {
           next: boss ? b2.time + 1.55 : Infinity,
           siege: 0
         };
-        b2.seen.add(boss ? "boss" + b2.chapter : kind);
+        b2.seen.add(boss && !b2.event ? "boss" + b2.chapter : kind);
         if (enemy.trait) b2.seen.add(enemy.trait);
         b2.foes.push(enemy);
         return enemy;
@@ -1209,7 +1251,7 @@ aside:not(:empty) {
         if (e.trait === "split") mobs.addPair(b2, e);
         e.dead = 1e-3;
         b2.kills++;
-        b2.coins += e.boss ? 120 : e.big ? 15 : 3;
+        b2.coins += e.bounty ? 9 : e.boss ? 120 : e.big ? 15 : 3;
         b2.charge = min(100, b2.charge + (e.big ? 18 : 6));
       }
       function splash(b2, e, r, d) {
@@ -1311,6 +1353,7 @@ aside:not(:empty) {
           fx(b2, "wall", { x: e.x, y: 451 }, { n });
         }
         if (e.boss && active(e)) {
+          const style = e.style ?? b2.chapter;
           if (!e.enraged && e.hp <= e.max * 0.5) {
             e.enraged = true;
             mobs.addPair(b2, e);
@@ -1321,11 +1364,11 @@ aside:not(:empty) {
           if (e.windup && (e.windup -= dt) <= 0) {
             e.windup = 0;
             e.next = b2.time + (e.enraged ? 2.1 : 3.1);
-            if (b2.chapter === 0) e.dash = 0.35;
-            if (b2.chapter === 1) strike(b2, e.enraged ? 156 : 96, "boss");
-            if (b2.chapter === 2) e.armor = 1.8;
-            if (b2.chapter === 3) e.hp = min(e.max, e.hp + 0.06 * e.max);
-            if (b2.chapter === 4) {
+            if (style === 0) e.dash = 0.35;
+            if (style === 1) strike(b2, e.enraged ? 156 : 96, "boss");
+            if (style === 2) e.armor = 1.8;
+            if (style === 3) e.hp = min(e.max, e.hp + 0.06 * e.max);
+            if (style === 4) {
               e.speed += 9;
               e.dash = 0.2;
             }
@@ -1489,7 +1532,11 @@ aside:not(:empty) {
         const wave = b2.waves[0];
         if (wave && b2.time >= wave.time) {
           b2.waves.shift();
-          if (wave.count === 1) spawn(b2, -24);
+          if (b2.event && b2.local === 18 && b2.spawned === b2.baseCount - 2) {
+            b2.waves.length = 0;
+            spawn(b2, 15);
+            spawn(b2, 15);
+          } else if (wave.count === 1) spawn(b2, -24);
           else {
             for (let i = 0; i < wave.count; i++) {
               const row = Math.floor(i / 5);
@@ -1532,7 +1579,10 @@ aside:not(:empty) {
         defend(b2);
         Evo2.ground(b2, dt, hurt);
         skills(b2, dt);
-        for (const e of b2.foes) advance(b2, e, dt);
+        for (const e of b2.foes) {
+          advance(b2, e, dt);
+          if (b2.crystal) encounters.protect(b2, e, fx);
+        }
         b2.foes = b2.foes.filter((e) => e.dead < 0.44);
         b2.target = target(b2);
         const q = b2.aim || b2.target;
@@ -1552,8 +1602,10 @@ aside:not(:empty) {
         b2.shots = b2.shots.filter((p) => !p.used && p.age < 3);
         for (const f of b2.fx) f.t += dt;
         b2.fx = b2.fx.filter((f) => f.t < 0.44);
-        if (!b2.life) b2.state = "lost";
-        else if (b2.kills === b2.limit && !b2.foes.length) {
+        if (!b2.life || b2.crystal === 0) b2.state = "lost";
+        else if (b2.survival) {
+          if (b2.time >= 60 - 1e-8) b2.state = "won";
+        } else if (b2.kills === b2.limit && !b2.foes.length) {
           if (b2.mode === "endless") require_endless().next(b2, spawn);
           else b2.state = "won";
         }
@@ -3096,11 +3148,12 @@ aside:not(:empty) {
             e.y - 3 * Math.sin(recoil * pi),
             size,
             e.dead ? 1 - 0.45 * k : 1,
-            monsters && monsters(e, b2.chapter, mode, k)
+            monsters && monsters(e, e.style ?? b2.chapter, mode, k)
           );
           c.restore();
           fxArt.bind(e, b2);
           fxArt.foe(e, b2);
+          if (e.bounty && !e.dead) words("\u25C6", e.x + 17, e.y - 8, 16, gold);
           if (e.cover && !e.dead) {
             const x = e.x, y = e.y;
             poly(
@@ -3486,6 +3539,28 @@ aside:not(:empty) {
               );
             }
           }
+          if (b2.crystal) {
+            poly(
+              [
+                [180, 353],
+                [197, 375],
+                [180, 398],
+                [163, 375]
+              ],
+              "#51c9ed",
+              "#fff",
+              3
+            );
+            poly(
+              [
+                [180, 353],
+                [180, 398],
+                [163, 375]
+              ],
+              "#b1ffff"
+            );
+            words("\u6C34\u6676 " + b2.crystal, 180, 402, 13);
+          }
           for (const e of [...b2.foes].sort((a, z) => a.y - z.y)) enemy(e, b2);
           for (const p of b2.shots) {
             fxArt.trail(p, b2);
@@ -3548,17 +3623,25 @@ aside:not(:empty) {
           c.restore();
           rect(0, 0, 360, 76, 0, grad(0, 76, "#0e183bd9", "#0e183b00"));
           words(
-            b2.mode === "endless" ? "\u65E0\u5C3D \xB7 \u7B2C " + b2.wave + " \u6CE2" : (b2.mode === "daily" ? "\u6BCF\u65E5 " : b2.mode === "replay" ? "\u91CD\u73A9 " : "") + "\u7B2C " + b2.stage + " \u5173",
+            b2.mode === "endless" ? "\u65E0\u5C3D \xB7 \u7B2C " + b2.wave + " \u6CE2" : (b2.mode === "daily" ? "\u6BCF\u65E5 " : b2.mode === "replay" ? "\u91CD\u73A9 " : "") + "\u7B2C " + b2.stage + " \u5173" + (b2.event ? " \xB7 " + b2.event.name : ""),
             180,
             17,
             16
           );
           words("\u25C6 " + b2.coins, 45, 24, 15, gold);
           frame2(99, 30, 162, 14, 6, "#1c243d");
-          rect(102, 33, 156 * b2.kills / b2.limit, 8, 4, "#72dc58");
-          words(b2.kills + " / " + b2.limit, 180, 37, 11);
-          const boss = b2.foes.find((e) => e.boss && !e.dead);
-          if (boss) {
+          rect(102, 33, 156 * (b2.survival ? b2.time / 60 : b2.kills / b2.limit), 8, 4, "#72dc58");
+          words(b2.survival ? "\u575A\u6301 " + Math.ceil(60 - b2.time) + " \u79D2" : b2.kills + " / " + b2.limit, 180, 37, 11);
+          const leaders = b2.foes.filter((e) => e.boss && !e.dead);
+          const boss = leaders.find((e) => e.windup) || leaders[0];
+          if (leaders.length === 2)
+            leaders.forEach((v, i) => {
+              const x = 94 + i * 172;
+              frame2(x - 80, 53, 160, 18, 7, "#291c37");
+              rect(x - 77, 56, 154 * v.hp / v.max, 12, 5, i ? "#ce4a26" : "#c68b14");
+              words(v.boss + " " + Math.ceil(100 * v.hp / v.max) + "%", x, 62, 12);
+            });
+          else if (boss) {
             frame2(90, 53, 180, 18, 7, "#291c37");
             rect(
               93,
@@ -3576,7 +3659,7 @@ aside:not(:empty) {
             );
           }
           if (boss?.windup) {
-            const move = ["\u51B2\u950B", "\u9707\u5730", "\u5BD2\u7532", "\u518D\u751F", "\u72C2\u66B4"][b2.chapter];
+            const move = ["\u51B2\u950B", "\u9707\u5730", "\u5BD2\u7532", "\u518D\u751F", "\u72C2\u66B4"][boss.style ?? b2.chapter];
             rect(76, 76, 208, 22, 10, "#85203c", "#ffb265");
             words(move + " " + boss.windup.toFixed(1) + " \u79D2 \xB7 \u843D\u96F7\u53EF\u6253\u65AD", 180, 87, 13);
           }
@@ -4021,8 +4104,8 @@ aside:not(:empty) {
   ${btn("rewards", icon("rewards") + "\u5956\u52B1" + (Rewards.amount(s) || Rewards.badges.some((_, i) => Rewards.ready(s, i)) ? "<sup>!</sup>" : ""), "shortcut rewards")}
   <div class="dock">
   ${btn("map", `<span>\u7B2C ${info.chapter + 1} \u7AE0 \xB7 ${info.title}</span><small>\u5DF2\u8FC7 ${info.local - 1}/20</small><b>\u5730\u56FE \u203A</b>`, "map")}
-  ${btn("start", `${s.locked ? "\u7EE7\u7EED" : "\u6311\u6218"}\u7B2C ${info.n} \u5173${info.boss ? " \xB7 " + info.boss : "\u3000\u25B6"}`, "main")}
-  <small>${s.tier ? Trials.tier(s)[0] + " \xB7 " : ""}${tip}</small>
+  ${btn("start", `${s.locked ? "\u7EE7\u7EED" : "\u6311\u6218"}\u7B2C ${info.n} \u5173${info.boss ? " \xB7 " + info.boss : info.event ? " \xB7 " + info.event.name : "\u3000\u25B6"}`, "main")}
+  <small>${s.tier ? Trials.tier(s)[0] + " \xB7 " : ""}${info.event?.tip || tip}</small>
   <div class="tools">${tools.map(([key, icon2, label]) => btn(key, icon2 + "<span>" + label + "</span>")).join("")}</div>
   </div>`;
   }
@@ -4169,7 +4252,7 @@ aside:not(:empty) {
       camp();
     } else {
       panel(
-        "\u9632\u7EBF\u5931\u5B88",
+        b.crystal === 0 ? "\u6C34\u6676\u7834\u788E" : "\u9632\u7EBF\u5931\u5B88",
         report(b.report) + `<h2>\u7B2C ${b.stage} \u5173</h2><p>\u51FB\u8D25 ${b.kills} \u540D\u654C\u4EBA \xB7 \u83B7\u5F97 \u25C6 ${n}</p><p>\u672C\u7AE0\u5F3A\u5316\u5DF2\u4FDD\u7559\u3002${!s.tier && s.setbacks >= 2 ? "\u63F4\u519B\u5DF2\u62B5\u8FBE\uFF0C\u539F\u5173\u7A81\u88AD\u53D6\u6D88\u91D1\u76FE\u5E76\u5EF6\u7F13\u653B\u57CE\u3002" : ""}${b.siegeHits ? `\u7EA2\u6807\u654C\u4EBA\u653B\u57CE ${b.siegeHits} \u6B21\u3002\u6309\u4F4F\u7784\u51C6\u7EA2\u6807\uFF0C\u51B0\u5C01\u53EF\u6682\u505C\u5012\u8BA1\u65F6\u3002` : "\u56DE\u8425\u540E\u53EF\u63D0\u5347\u6C38\u4E45\u5C5E\u6027\uFF0C\u7EE7\u7EED\u6311\u6218\u8FD9\u4E00\u5173\u3002"}</p>`,
         btn("camp", "\u8FD4\u56DE\u8425\u5730") + btn("upgrade", "\u6C38\u4E45\u5F3A\u5316") + btn("start", "\u539F\u5173\u91CD\u8BD5", "main")
       );

@@ -160,11 +160,12 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       e.y - 3 * Math.sin(recoil * pi),
       size,
       e.dead ? 1 - 0.45 * k : 1,
-      monsters && monsters(e, b.chapter, mode, k),
+      monsters && monsters(e, e.style ?? b.chapter, mode, k),
     )
     c.restore()
     fxArt.bind(e, b)
     fxArt.foe(e, b)
+    if (e.bounty && !e.dead) words('◆', e.x + 17, e.y - 8, 16, gold)
     if (e.cover && !e.dead) {
       const x = e.x,
         y = e.y
@@ -556,6 +557,28 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
         )
       }
     }
+    if (b.crystal) {
+      poly(
+        [
+          [180, 353],
+          [197, 375],
+          [180, 398],
+          [163, 375],
+        ],
+        '#51c9ed',
+        '#fff',
+        3,
+      )
+      poly(
+        [
+          [180, 353],
+          [180, 398],
+          [163, 375],
+        ],
+        '#b1ffff',
+      )
+      words('水晶 ' + b.crystal, 180, 402, 13)
+    }
     for (const e of [...b.foes].sort((a, z) => a.y - z.y)) enemy(e, b)
     for (const p of b.shots) {
       fxArt.trail(p, b)
@@ -625,17 +648,29 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     words(
       b.mode === 'endless'
         ? '无尽 · 第 ' + b.wave + ' 波'
-        : (b.mode === 'daily' ? '每日 ' : b.mode === 'replay' ? '重玩 ' : '') + '第 ' + b.stage + ' 关',
+        : (b.mode === 'daily' ? '每日 ' : b.mode === 'replay' ? '重玩 ' : '') +
+            '第 ' +
+            b.stage +
+            ' 关' +
+            (b.event ? ' · ' + b.event.name : ''),
       180,
       17,
       16,
     )
     words('◆ ' + b.coins, 45, 24, 15, gold)
     frame(99, 30, 162, 14, 6, '#1c243d')
-    rect(102, 33, (156 * b.kills) / b.limit, 8, 4, '#72dc58')
-    words(b.kills + ' / ' + b.limit, 180, 37, 11)
-    const boss = b.foes.find((e) => e.boss && !e.dead)
-    if (boss) {
+    rect(102, 33, 156 * (b.survival ? b.time / 60 : b.kills / b.limit), 8, 4, '#72dc58')
+    words(b.survival ? '坚持 ' + Math.ceil(60 - b.time) + ' 秒' : b.kills + ' / ' + b.limit, 180, 37, 11)
+    const leaders = b.foes.filter((e) => e.boss && !e.dead)
+    const boss = leaders.find((e) => e.windup) || leaders[0]
+    if (leaders.length === 2)
+      leaders.forEach((v, i) => {
+        const x = 94 + i * 172
+        frame(x - 80, 53, 160, 18, 7, '#291c37')
+        rect(x - 77, 56, (154 * v.hp) / v.max, 12, 5, i ? '#ce4a26' : '#c68b14')
+        words(v.boss + ' ' + Math.ceil((100 * v.hp) / v.max) + '%', x, 62, 12)
+      })
+    else if (boss) {
       frame(90, 53, 180, 18, 7, '#291c37')
       rect(
         93,
@@ -653,7 +688,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       )
     }
     if (boss?.windup) {
-      const move = ['冲锋', '震地', '寒甲', '再生', '狂暴'][b.chapter]
+      const move = ['冲锋', '震地', '寒甲', '再生', '狂暴'][boss.style ?? b.chapter]
       rect(76, 76, 208, 22, 10, '#85203c', '#ffb265')
       words(move + ' ' + boss.windup.toFixed(1) + ' 秒 · 落雷可打断', 180, 87, 13)
     }

@@ -102,8 +102,8 @@ function camp() {
   ${btn('rewards', icon('rewards') + '奖励' + (Rewards.amount(s) || Rewards.badges.some((_, i) => Rewards.ready(s, i)) ? '<sup>!</sup>' : ''), 'shortcut rewards')}
   <div class="dock">
   ${btn('map', `<span>第 ${info.chapter + 1} 章 · ${info.title}</span><small>已过 ${info.local - 1}/20</small><b>地图 ›</b>`, 'map')}
-  ${btn('start', `${s.locked ? '继续' : '挑战'}第 ${info.n} 关${info.boss ? ' · ' + info.boss : '　▶'}`, 'main')}
-  <small>${s.tier ? Trials.tier(s)[0] + ' · ' : ''}${tip}</small>
+  ${btn('start', `${s.locked ? '继续' : '挑战'}第 ${info.n} 关${info.boss ? ' · ' + info.boss : info.event ? ' · ' + info.event.name : '　▶'}`, 'main')}
+  <small>${s.tier ? Trials.tier(s)[0] + ' · ' : ''}${info.event?.tip || tip}</small>
   <div class="tools">${tools.map(([key, icon, label]) => btn(key, icon + '<span>' + label + '</span>')).join('')}</div>
   </div>`
 }
@@ -307,7 +307,7 @@ function frame(now) {
     camp()
   } else {
     panel(
-      '防线失守',
+      b.crystal === 0 ? '水晶破碎' : '防线失守',
       report(b.report) +
         `<h2>第 ${b.stage} 关</h2><p>击败 ${b.kills} 名敌人 · 获得 ◆ ${n}</p><p>本章强化已保留。${!s.tier && s.setbacks >= 2 ? '援军已抵达，原关突袭取消金盾并延缓攻城。' : ''}${b.siegeHits ? `红标敌人攻城 ${b.siegeHits} 次。按住瞄准红标，冰封可暂停倒计时。` : '回营后可提升永久属性，继续挑战这一关。'}</p>`,
       btn('camp', '返回营地') + btn('upgrade', '永久强化') + btn('start', '原关重试', 'main'),
