@@ -2390,9 +2390,16 @@ aside:not(:empty) {
           let rank = Math.ceil(frames * 0.95), p95 = 0;
           while (p95 < 500 && (rank -= samples[p95]) > 0) p95++;
           out.textContent = frames ? Math.round(elapsed / 1e3) + "s \xB7 " + Math.round(1e3 * frames / elapsed) + " FPS \xB7 P95 " + p95 + "ms \xB7 >50ms " + slow : "\u6027\u80FD\u68C0\u6D4B \xB7 \u8FDB\u5165\u6218\u6597\u5F00\u59CB";
+          return out.textContent;
         }
         paint();
         return {
+          reset() {
+            frames = elapsed = previous = slow = 0;
+            next = 1e3;
+            samples.fill(0);
+            paint();
+          },
           start() {
             previous = 0;
           },
@@ -4499,6 +4506,8 @@ aside:not(:empty) {
     }
   }
   var meter = require_performance()();
+  var phoneCheck;
+  var beforeCheck;
   var music = require_audio()();
   var heroes = [];
   var arms = [];
@@ -4709,6 +4718,7 @@ aside:not(:empty) {
     delta += Math.min(0.1, (now - last) / 1e3);
     last = now;
     const kills = b.kills;
+    phoneCheck?.step(b);
     while (delta >= 1 / 120) {
       B.step(b, 1 / 120);
       delta -= 1 / 120;
@@ -4728,6 +4738,11 @@ aside:not(:empty) {
     music.cue(b.state === "won" ? "win" : "loss");
     if (b.mode) return trialResult();
     const n = R.settle(s, b);
+    if (phoneCheck?.playing) {
+      b = phoneCheck.settle(s, b);
+      if (b) resume();
+      return;
+    }
     save();
     if (s.pending) {
       if ([...R.heroes, ...R.weapons].some((item) => item[1] === s.cleared)) music.cue("unlock");
@@ -4823,7 +4838,20 @@ aside:not(:empty) {
           btn("archive", "\u672C\u673A\u5B58\u6863 \xB7 \u5BFC\u51FA\u4E0E\u6062\u590D", "small") + lessons.page(s, btn),
           btn("teaching", s.learning ? "\u8DF3\u8FC7\u5F15\u5BFC" : "\u5F00\u542F\u5F15\u5BFC", "small") + btn("camp", "\u8FD4\u56DE\u8425\u5730", "main")
         );
+      case "benchmark":
+        if (!phoneCheck || phoneCheck.playing) return;
+        beforeCheck ??= s;
+        s = R.fresh();
+        s.muted = beforeCheck.muted;
+        b = phoneCheck.begin(s);
+        return resume();
       case "camp":
+        if (beforeCheck) {
+          phoneCheck.exit();
+          s = beforeCheck;
+          beforeCheck = null;
+          music.enable(!s.muted);
+        }
         return camp();
       case "region":
         return map(i);
@@ -4917,6 +4945,7 @@ aside:not(:empty) {
       case "resume":
         return resume();
       case "skill":
+        if (e.isTrusted) phoneCheck?.touch();
         B.trigger(b, i);
         return;
       case "auto":
@@ -4943,6 +4972,7 @@ aside:not(:empty) {
     };
   }
   canvas.onpointerdown = (e) => {
+    if (b && !paused && e.isTrusted) phoneCheck?.touch();
     canvas.setPointerCapture(e.pointerId);
     aim(e);
   };
@@ -5034,6 +5064,10 @@ aside:not(:empty) {
       });
     }
     camp();
+    if (false) {
+      phoneCheck = null(meter, panel, btn);
+      phoneCheck.intro();
+    }
   }
   init();
   document.addEventListener("keydown", (e) => {

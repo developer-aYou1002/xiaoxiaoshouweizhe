@@ -49,3 +49,8 @@ main,
 #models button:nth-child(n + 2):nth-child(-n + 4) {
   grid-row: 2;
 }
+.sample small {
+  font-variant-numeric: tabular-nums;
+  color: #a2ffdf;
+  margin-top: 1cqw;
+}

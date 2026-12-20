@@ -1,0 +1,57 @@
+const test = require('node:test'),
+  a = require('node:assert/strict')
+const { chromium } = require('playwright-core')
+const { pathToFileURL } = require('node:url')
+test('一键三关使用真实技能和结算，暂停、重测、返回自由试玩及存档隔离', async (t) => {
+  const browser = await chromium.launch({ channel: 'chrome' })
+  t.after(() => browser.close())
+  const p = await browser.newPage({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })
+  p.setDefaultTimeout(6000)
+  const errors = []
+  p.on('pageerror', (err) => errors.push(err.message))
+  await p.addInitScript(require('./clock.cjs'))
+  const tap = (id) => p.tap('[data-do="' + id + '"]')
+  const testURL = process.env.PHONE_CHECK_URL || pathToFileURL('ranger.html').href + '?perf=1&run=3#7'
+  const live = new URL(testURL)
+  live.pathname = live.pathname.replace('ranger.html', 'index.html')
+  await p.goto(live.href)
+  await p.waitForSelector('.home')
+  a.equal(await p.locator('[data-do=benchmark]').count(), 0)
+  await tap('start')
+  const read = () => p.evaluate(() => localStorage.getItem('little-guards-v1'))
+  const old = await read()
+  a.ok(old)
+  await p.goto(testURL)
+  await tap('benchmark')
+  await p.evaluate(() => advance(25))
+  await tap('skill-2')
+  await tap('pause')
+  const before = await p.innerText('.perf')
+  await p.evaluate(() => advance(20))
+  a.equal(await p.innerText('.perf'), before)
+  await tap('resume')
+  await p.evaluate(() => advance(1450))
+  const results = await p.locator('.sample').allInnerTexts()
+  a.equal(results.length, 3)
+  for (let i = 0; i < 3; i++) {
+    a.ok(results[i].includes(['雷霆骑士', '森林精灵', '深渊领主'][i]))
+    a.match(results[i], /1[5-9] 次绝技/)
+    a.match(results[i], /FPS · P95/)
+  }
+  a.match(await p.innerText('article'), /手动触控 1 次/)
+  a.ok(
+    await p.evaluate(() => {
+      const r = document.querySelector('.list')
+      return r.scrollWidth <= r.clientWidth + 1 && r.scrollHeight <= r.clientHeight + 1
+    }),
+  )
+  await tap('benchmark')
+  await tap('pause')
+  await tap('camp')
+  a.match(await p.innerText('article'), /挑战第 1 关/)
+  a.ok(await p.isEnabled('#models [value="6"]'))
+  await tap('start')
+  a.match(await p.innerText('[data-do="skill-3"]'), /狂暴连射/)
+  a.equal(await read(), old)
+  a.deepEqual(errors, [])
+})

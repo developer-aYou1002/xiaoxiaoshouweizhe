@@ -32,6 +32,7 @@ function save() {
   }
 }
 const meter = require('./performance')()
+let phoneCheck, beforeCheck
 const music = require('./audio')()
 const heroes = [],
   arms = []
@@ -315,6 +316,7 @@ function frame(now) {
   delta += Math.min(0.1, (now - last) / 1000)
   last = now
   const kills = b.kills
+  phoneCheck?.step(b)
   while (delta >= 1 / 120) {
     B.step(b, 1 / 120)
     delta -= 1 / 120
@@ -338,6 +340,11 @@ function frame(now) {
   music.cue(b.state === 'won' ? 'win' : 'loss')
   if (b.mode) return trialResult()
   const n = R.settle(s, b)
+  if (phoneCheck?.playing) {
+    b = phoneCheck.settle(s, b)
+    if (b) resume()
+    return
+  }
   save()
   if (s.pending) {
     if ([...R.heroes, ...R.weapons].some((item) => item[1] === s.cleared)) music.cue('unlock')
@@ -461,7 +468,20 @@ ui.onclick = (e) => {
         btn('archive', '本机存档 · 导出与恢复', 'small') + lessons.page(s, btn),
         btn('teaching', s.learning ? '跳过引导' : '开启引导', 'small') + btn('camp', '返回营地', 'main'),
       )
+    case 'benchmark':
+      if (!phoneCheck || phoneCheck.playing) return
+      beforeCheck ??= s
+      s = R.fresh()
+      s.muted = beforeCheck.muted
+      b = phoneCheck.begin(s)
+      return resume()
     case 'camp':
+      if (beforeCheck) {
+        phoneCheck.exit()
+        s = beforeCheck
+        beforeCheck = null
+        music.enable(!s.muted)
+      }
       return camp()
     case 'region':
       return map(i)
@@ -571,6 +591,7 @@ ui.onclick = (e) => {
     case 'resume':
       return resume()
     case 'skill':
+      if (e.isTrusted) phoneCheck?.touch()
       B.trigger(b, i)
       return
     case 'auto':
@@ -597,6 +618,7 @@ function aim(e) {
   }
 }
 canvas.onpointerdown = (e) => {
+  if (b && !paused && e.isTrusted) phoneCheck?.touch()
   canvas.setPointerCapture(e.pointerId)
   aim(e)
 }
@@ -688,6 +710,10 @@ async function init() {
     })
   }
   camp()
+  if (RANGER_DEMO && meter && new URLSearchParams(location.search).get('run') === '3') {
+    phoneCheck = require('./phone-check')(meter, panel, btn)
+    phoneCheck.intro()
+  }
 }
 init()
 document.addEventListener('keydown', (e) => {

@@ -23,9 +23,16 @@ module.exports = function meter() {
         'ms · >50ms ' +
         slow
       : '性能检测 · 进入战斗开始'
+    return out.textContent
   }
   paint()
   return {
+    reset() {
+      frames = elapsed = previous = slow = 0
+      next = 1000
+      samples.fill(0)
+      paint()
+    },
     start() {
       previous = 0
     },
