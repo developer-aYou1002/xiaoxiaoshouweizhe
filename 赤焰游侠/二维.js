@@ -1,22 +1,22 @@
 // 原生 Canvas 路径动画。各帧在相同的脚底坐标绘制，独立于 Three.js 模型。
-module.exports = function makeSheet(style) {
+module.exports = function makeSheet(style, look = null, frame = null) {
   const canvas = document.createElement('canvas')
-  canvas.width = 24 * 256
-  canvas.height = 4 * 256
+  canvas.width = frame === null ? 24 * 256 : 256
+  canvas.height = frame === null ? 4 * 256 : 256
   const c = canvas.getContext('2d')
   c.lineJoin = c.lineCap = 'round'
   const swift = style === 7,
     bunny = style === 5,
     ink = style === 6
-  const line = bunny ? '#713840' : ink ? '#201929' : '#401329'
-  const red = bunny ? '#ff6270' : ink ? '#c73331' : '#f23124'
-  const dark = bunny ? '#de364b' : ink ? '#741b2a' : '#b00e2a'
-  const light = bunny ? '#ffa292' : ink ? '#f56038' : '#ff7223'
+  const line = look?.line ?? (bunny ? '#713840' : ink ? '#201929' : '#401329')
+  const red = look?.red ?? (bunny ? '#ff6270' : ink ? '#c73331' : '#f23124')
+  const dark = look?.dark ?? (bunny ? '#de364b' : ink ? '#741b2a' : '#b00e2a')
+  const light = look?.light ?? (bunny ? '#ffa292' : ink ? '#f56038' : '#ff7223')
   const gold = '#ffbd38',
     cream = '#fff0cf',
-    navy = ink ? '#213942' : bunny ? '#455177' : '#273259'
-  const hair = ink ? '#242035' : bunny ? '#984333' : '#652032'
-  const shade = ink ? '#473345' : bunny ? '#d4703e' : '#a53b27'
+    navy = look?.navy ?? (ink ? '#213942' : bunny ? '#455177' : '#273259')
+  const hair = look?.hair ?? (ink ? '#242035' : bunny ? '#984333' : '#652032')
+  const shade = look?.shade ?? (ink ? '#473345' : bunny ? '#d4703e' : '#a53b27')
   const { sin, cos, PI } = Math
   function paint(shape, fill, stroke, width) {
     if (fill) {
@@ -98,6 +98,13 @@ module.exports = function makeSheet(style) {
     }
   }
   function knife(w) {
+    if (look && [1, 4, 5].includes(look.id)) {
+      mark('M0 -5V-43', line, 10)
+      mark('M0 -5V-43', gold, 5)
+      oval(0, -42, 16, 16, dark, line, 2)
+      at(0, -42, 0.08 * sin(w), outfitArt.sigil, 0.59, 0.59)
+      return
+    }
     path('M-4 -6V-22H4V-6Z', navy)
     path('M-2 -20L-9 -30 0 -53 9 -30 2 -20Z', '#ecffff', line, 2.8)
     path('M0 -50V-22L7 -30Z', '#70abda', null)
@@ -147,8 +154,8 @@ module.exports = function makeSheet(style) {
         11,
         0,
         () => {
-          const iris = bunny ? '#a5444f' : ink ? '#12485a' : '#742634'
-          const gleam = bunny ? '#ff9273' : ink ? '#55dcc4' : '#ffac22'
+          const iris = look?.iris ?? (bunny ? '#a5444f' : ink ? '#12485a' : '#742634')
+          const gleam = look?.gleam ?? (bunny ? '#ff9273' : ink ? '#55dcc4' : '#ffac22')
           if (blink > 0.84) mark('M-10 2 Q0 -5 11 1', line, 3.4)
           else
             at(
@@ -233,7 +240,21 @@ module.exports = function makeSheet(style) {
       oval(0, -5, 17, 11, gold, line)
     })
   }
+  const outfitArt = look?.decorate({ path, mark, oval, at, gem, flower })
   function head(w, blink, back, flick) {
+    if (look) {
+      outfitArt.behind(w, flick)
+      oval(0, -4, 71, 57, red, line, 4)
+      oval(-4, -10, 64, 50, light)
+      oval(0, 0, 66, 49, red)
+      path('M-62 18Q0 61 66 1Q65 51 1 51Q-49 50 -62 18Z', dark, null)
+      if (!back) {
+        oval(0, 4, 62, 48, light, line, 2.6)
+        face(blink)
+      }
+      outfitArt.crown(w, back, flick)
+      return
+    }
     // 侠影发带的二次摆动移到帽尖，头部加速后飘带延迟回弹。
     if (swift)
       at(2, -72, 0.11 * sin(w) + 0.23 * flick, () => {
@@ -329,7 +350,7 @@ module.exports = function makeSheet(style) {
         1,
       )
     }
-    at(128 + lean, 101 + rise, -0.065 * wind + 0.06 * release, () => {
+    at(128 + lean, 101 + rise + (look ? 3 * release : 0), -0.065 * wind + 0.06 * release, () => {
       if (!back) at(0, 35, 0, () => scarf(w, 0, false))
       outfit(back)
       const hx = back ? 56 + 18 * wind - 21 * release - 10 * follow : -74
@@ -353,6 +374,10 @@ module.exports = function makeSheet(style) {
         path('M95 42Q107 12 76 -23Q111 6 95 42', cream, null)
       }
     })
+  }
+  if (frame !== null) {
+    draw(frame)
+    return canvas
   }
   for (let k = 0; k < 96; k++) {
     c.save()
