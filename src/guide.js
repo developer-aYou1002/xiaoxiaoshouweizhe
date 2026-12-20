@@ -28,7 +28,7 @@ function remember(s, b) {
   for (const [id] of E.paths) if (cards[id]) found.add((b?.w ?? s.weapon) + id)
   s.found = [...found]
 }
-function page(s, tab, btn, img, heroes, arms, portrait) {
+function page(s, tab, btn, img, heroes, arms, portrait, preview = false) {
   const nav = ['守卫', '兵器', '怪物', '进化']
     .map((title, i) => btn('guide-' + i, title, i === tab ? 'selected' : ''))
     .join('')
@@ -69,6 +69,7 @@ function page(s, tab, btn, img, heroes, arms, portrait) {
     ' / ' +
     entries.length +
     '</p>' +
+    (!tab && preview ? btn('preview-0', '六人动作试演', 'main') : '') +
     entries
       .map(
         ([name, desc, known, icon, missing]) =>

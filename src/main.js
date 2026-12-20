@@ -438,8 +438,38 @@ ui.onclick = (e) => {
       return rewards()
     case 'trials':
       return trials()
+    case 'preview': {
+      if (RANGER_DEMO) return
+      const [name, n, , skill, effect] = R.heroes[i]
+      const total = R.heroes.length
+      panel(
+        name,
+        '<canvas class="guard-preview" width="512" height="256"></canvas>' +
+          '<div class="strip">' +
+          btn('preview-' + ((i + total - 1) % total), '上一位') +
+          '<span>' +
+          (i + 1) +
+          ' / ' +
+          total +
+          '</span>' +
+          btn('preview-' + ((i + 1) % total), '下一位') +
+          '</div>' +
+          '<p>' +
+          skill +
+          ' · ' +
+          effect +
+          '</p><small>' +
+          (R.unlocked(s, R.heroes, i) ? '已解锁' : '通过第 ' + n + ' 关解锁') +
+          '</small>',
+        btn('guide-0', '返回图鉴', 'main'),
+      )
+      return view.preview($('.guard-preview'), i)
+    }
     case 'guide':
-      return panel('远征图鉴', require('./guide').page(s, i, btn, img, heroes, arms, view.enemyIcon))
+      return panel(
+        '远征图鉴',
+        require('./guide').page(s, i, btn, img, heroes, arms, view.enemyIcon, !RANGER_DEMO),
+      )
     case 'work':
       return workshop(key)
     case 'forge':
@@ -553,6 +583,7 @@ async function init() {
   if (!document.hidden) back()
   const images = await Promise.all(
     assets.map(async (url) => {
+      if (!url) return null
       const i = new Image()
       i.src = url
       await i.decode()
@@ -560,12 +591,13 @@ async function init() {
     }),
   )
   view = require('./render')(canvas.getContext('2d'), images)
+  if (!RANGER_DEMO) view.setRanger(null, require('../赤焰游侠/怪物')())
   R.heroes.forEach((_, i) => heroes.push(view.icon(i)))
   R.weapons.forEach((_, i) => arms.push(view.icon(null, i)))
   if (RANGER_DEMO) {
     await require('../赤焰游侠/切换')(outfits, (sheet, monsters) => {
       view.setRanger(sheet, monsters)
-      heroes[0] = view.icon(0)
+      R.heroes.forEach((_, i) => (heroes[i] = view.icon(i)))
       if (ui.classList.contains('home')) camp()
       else if (b) view.draw(b)
       else if (ui.querySelector('[data-do="hero-0"]')) roster('hero')

@@ -563,3 +563,11 @@ aside:not(:empty) {
   grid-template-columns: 23% 1fr 43%;
   font-size: 3.1cqw;
 }
+.guard-preview {
+  position: static;
+  display: block;
+  height: auto;
+  background: linear-gradient(#93dbff, #fff3c7 81%, #9fda74 81%);
+  border-radius: 3cqw;
+  margin: 2cqw 0;
+}

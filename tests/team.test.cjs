@@ -40,3 +40,33 @@ test('六位守卫的正面、投掷、背面共576帧完整且各不相同', as
   })
   assert.deepEqual(result, [576, []])
 })
+
+test('正式图鉴可以试演六位守卫，返回时存档保持不变', async (t) => {
+  const browser = await chromium.launch({ channel: 'chrome' })
+  t.after(() => browser.close())
+  const p = await browser.newPage({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true })
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  const read = () => p.evaluate(() => localStorage.getItem('little-guards-v1'))
+  const tap = (id) => p.tap('[data-do="' + id + '"]')
+  await p.goto(process.env.GAME_QA_URL || require('node:url').pathToFileURL('index.html').href)
+  await p.waitForSelector('.home')
+  const before = await read()
+  await tap('guide-0')
+  for (let i = 0; i < 6; i++) {
+    await tap('preview-' + i)
+    assert.ok((await p.innerText('header')).includes(require('../src/campaign').heroes[i][0]))
+    await p.waitForFunction(() => {
+      const ctx = document.querySelector('.guard-preview').getContext('2d')
+      return [128, 384].every((x) => ctx.getImageData(x, 128, 1, 1).data[3] > 0)
+    })
+  }
+  await tap('guide-0')
+  await tap('camp')
+  await p.waitForSelector('.home')
+  assert.equal(await read(), before)
+  assert.deepEqual(errors, [])
+})

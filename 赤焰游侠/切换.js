@@ -1,4 +1,4 @@
-// 使用战役的原始画布和事件循环，只替换赤焰游侠的渲染资源。
+// 使用战役的原始画布和事件循环，全场模式同时替换守卫和怪物。
 module.exports = async function selectModel(urls, change) {
   const sheets = await Promise.all(
     urls.map(async (src) => {
@@ -16,7 +16,7 @@ module.exports = async function selectModel(urls, change) {
     active = value
     bar.querySelectorAll('button').forEach((el, i) => el.setAttribute('aria-pressed', String(i === value)))
     const previous = vectorSheet
-    vectorSheet = value >= 4 ? require('./二维')(value) : null
+    vectorSheet = value >= 4 && value !== 7 ? require('./二维')(value) : null
     change(vectorSheet || sheets[value - 1] || null, value === 7 ? require('./怪物')() : null)
     if (previous) previous.width = 0
   }

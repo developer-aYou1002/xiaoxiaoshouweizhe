@@ -8,12 +8,13 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     rapid = 0
   c.scale(2, 2)
   let ranger = null,
-    monsters = null
+    monsters = null,
+    team = null
   function hero(h, row, x, y, size, k, face = 1) {
     c.save()
     c.translate(x, y)
     c.scale(face, 1)
-    sprite(h ? 8 + (h - 1) * 2 + row : row, k, 0, 0, size)
+    sprite(h ? 8 + (h - 1) * 2 + row : row, k, 0, 0, size, 1, team?.(h, 48 + 24 * row + k))
     c.restore()
   }
   function rect(x, y, w, h, r, fill, line, width = 1) {
@@ -646,6 +647,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
   }
   // 每人两行，每行 24 帧，头像与营地共用同一正面模型。
   function portrait(ctx, h, k, x, y, size) {
+    if (team) return ctx.drawImage(team(h, k), x, y, size, size)
     const sheet = h === 0 && ranger ? ranger : idle
     const z = sheet.width / 24
     ctx.drawImage(sheet, (k % 24) * z, (2 * h + Math.floor(k / 24)) * z, z, z, x, y, size, size)
@@ -687,7 +689,25 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       } else ctx.drawImage(sprites, 0, (big ? 5 : 2) * 192, 192, 192, 0, 0, 140, 140)
       return tmp.toDataURL()
     },
+    preview(canvas, h) {
+      const ctx = canvas.getContext('2d')
+      const start = performance.now()
+      let prev = -1
+      function animate(now) {
+        if (!canvas.isConnected) return
+        const tick = Math.floor((now - start) * 0.024) % 96
+        if (tick !== prev) {
+          prev = tick
+          ctx.clearRect(0, 0, 512, 256)
+          ctx.drawImage(team(h, Math.floor(tick / 2)), 0, 0)
+          ctx.drawImage(team(h, 48 + ((tick + 24) % 48)), 256, 0)
+        }
+        requestAnimationFrame(animate)
+      }
+      requestAnimationFrame(animate)
+    },
     setRanger(sheet, enemies) {
+      team = enemies ? require('../赤焰游侠/全队')() : null
       monsters = enemies
       ranger = sheet
     },
