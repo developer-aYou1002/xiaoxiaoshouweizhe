@@ -131,3 +131,33 @@ test('冰封暂停攻城，解冻后仅结算一次，提前击杀可阻止攻�
     a.equal(b.siegeHits, interrupt ? 0 : 1)
   }
 })
+test('中后期突袭金盾可用冰封破除，换章前三关不出盾', () => {
+  for (const stage of [21, 24, 64, 89]) {
+    const s = R.fresh()
+    s.cleared = stage - 1
+    const b = B.battle(s, () => 0.4)
+    b.aim = { x: 359, y: 446 }
+    b.time = b.waves.find((w) => w.count > 1).time
+    while (b.waves[0]?.time <= b.time) B.step(b, 1 / 120)
+    const guards = b.foes.filter((e) => e.cover)
+    a.equal(guards.length, stage === 21 ? 0 : 1)
+    a.ok(B.trigger(b, 1))
+    a.ok(guards.every((e) => !e.cover))
+  }
+})
+test('标准主线原关连败援助，不影响困难，过关清空', () => {
+  const s = R.fresh()
+  s.cleared = 64
+  for (let i = 0; i < 2; i++) {
+    const b = B.battle(s)
+    b.state = 'lost'
+    R.settle(s, b)
+  }
+  a.ok(R.validate(s))
+  a.equal(B.battle(s).relief, 1)
+  a.equal(B.battle({ ...s, tier: 1 }).relief, 0)
+  const b = B.battle(s)
+  b.state = 'won'
+  R.settle(s, b)
+  a.equal(s.setbacks, undefined)
+})

@@ -156,6 +156,24 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     )
     c.restore()
     fxArt.bind(e, b)
+    if (e.cover && !e.dead) {
+      const x = e.x,
+        y = e.y
+      poly(
+        [
+          [x - 15, y + 5],
+          [x, y],
+          [x + 15, y + 5],
+          [x + 12, y + 19],
+          [x, y + 26],
+          [x - 12, y + 19],
+        ],
+        '#ab6425',
+        '#ffeb65',
+        2,
+      )
+      words('盾', x, y + 13, 12, gold)
+    }
     if (e.trait && !e.dead) {
       const [, , label, color] = traits[e.trait]
       const x = e.x + size * 0.28,
@@ -633,7 +651,15 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     const wave = b.waves[0]
     if (wave && wave.count > 1 && wave.time - b.time <= 2) {
       frame(70, 51, 220, 22, 9, '#592030')
-      words('突袭 ' + Math.ceil(wave.time - b.time) + ' 秒 · 集火红标，冰封延缓', 180, 62, 12, '#ffe6a4')
+      words(
+        '突袭 ' +
+          Math.ceil(wave.time - b.time) +
+          (b.chapter && b.local > 3 ? ' 秒 · 瞄准或冰封破盾' : ' 秒 · 集火红标，冰封延缓'),
+        180,
+        62,
+        12,
+        '#ffe6a4',
+      )
     }
     for (const e of b.foes) {
       if (e.dead || !(e.siege > 0)) continue

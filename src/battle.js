@@ -14,11 +14,13 @@ function stats(s) {
     h = s.hero,
     c = s.cards,
     m = s.master
+  // 前十五级收益不变，后续仍有成长，减少满级攻击与多重投掷相乘带来的碾压。
+  const power = l('power')
   const advanced = s.cleared >= 60 || s.round > 1
   return {
     dmg: Math.round(
       [62, 111, 153][w] *
-        (1 + 0.1 * l('power') + 0.05 * m[0]) *
+        (1 + 0.1 * min(15, power) + 0.08 * max(0, power - 15) + 0.05 * m[0]) *
         (1 + 0.09 * l('weapon')) *
         (1 + 0.08 * l('hero') + 0.085 * h) *
         (1 + 0.25 * (c.power || 0)) *
@@ -117,6 +119,7 @@ function battle(s, rng = Math.random, mod = {}) {
     charge: R.trialMode ? 100 : 0,
     pulse: 0,
     tier: s.tier ?? 0,
+    relief: s.tier ? 0 : Math.floor((s.setbacks || 0) / 2),
     speedFactor: (mod.speed ?? 1) * (1 + 0.08 * (s.tier ?? 0)),
     scale: (mod.hp ?? 1) * enemyScale(info, s.round) * require('./trials').tier(s)[1],
     bonus: require('./trials').tier(s)[2],
@@ -126,7 +129,7 @@ function battle(s, rng = Math.random, mod = {}) {
     seen: new Set(),
     report: create(),
     siegeHits: 0,
-    siegeDamage: 185 + info.chapter * 44 + (info.local % 5 === 0 ? 45 : 0),
+    siegeDamage: 185 + info.chapter * 68 + (info.local % 5 === 0 ? 45 : 0),
   }
   for (let i = 0; i < 6; i++) spawn(b, 54 + Math.floor(i / 3) * 54)
   return b
@@ -179,6 +182,7 @@ function fx(b, type, e, extra = {}) {
 function hurt(b, e, damage, crit = false, source = 'effect') {
   if (e.dead) return
   const n = Math.max(1, Math.round(damage * (source === 'effect' ? b.p.element : 1)))
+  if (e.cover && (source === 'bolt' || source === 'hero')) e.cover = false
   if (e.boss) {
     b.report.bossHits ??= {}
     b.report.bossHits[source] = (b.report.bossHits[source] || 0) + min(n, e.hp)
@@ -226,7 +230,10 @@ function trigger(b, i) {
   b.report.casts[i]++
   b.cd[i] = [9, 13, b.p.boltTime, b.p.cooldown][i]
   if (i === 0) b.rapid = 3.8
-  if (i === 1) b.frost = 3.1
+  if (i === 1) {
+    b.frost = 3.1
+    for (const e of b.foes) e.cover = false
+  }
   if (i === 2)
     for (const e of b.foes
       .filter(active)
@@ -291,6 +298,7 @@ function advance(b, e, dt) {
   if (b.frost > 0 || e.freeze > 0 || e.stun > 0 || (b.special > 0 && (b.h === 1 || b.h === 4))) return
   if (mobs.update(b, e, dt, fx, strike, die)) return
   if (e.siege > 0 && (e.siege -= dt) <= 0) {
+    e.cover = false
     b.siegeHits++
     const n = b.siegeDamage
     strike(b, n, 'siege')
@@ -394,6 +402,11 @@ function impact(b, p, e) {
   else if (frozen) dmg *= (h === 1 && b.special > 0) || (crit && c.ice) ? 2 : 1
   if (h === 5) dmg *= 1 + 0.018 * min(b.kills, 50)
   if (!p.fragment && e.hp < e.max * 0.3) dmg *= 1 + b.p.execute
+  // 金盾可被集火、冻结或绝技破除，故意留给主动操作一个窗口。
+  if (e.cover) {
+    if (frozen || b.special > 0 || b.rapid > 0 || (b.aim && distance(e, b.aim) < 52)) e.cover = false
+    else dmg *= 0.35
+  }
   if (e.armor > 0) dmg *= 0.5
   if (w === 1 && p.back && c.return) dmg *= 2
   hurt(b, e, dmg, crit, p.fragment ? 'effect' : 'weapon')
@@ -480,7 +493,12 @@ function deployWave(b) {
         const enemy = spawn(b, 113 - row * 57, 180 + ((i % 5) - (count - 1) / 2) * 66)
         if (i === 0 || (b.stage >= 5 && i === 4) || (b.tier === 2 && i === 2)) {
           enemy.siege = (b.local <= 3 ? 3.6 : 2.6) - 0.35 * b.tier
-          enemy.hp = enemy.max = Math.round(enemy.max * 1.6)
+          const aid = b.mode ? 0 : b.relief
+          enemy.siege += aid * 0.6
+          const pressure = b.local <= 3 || aid ? 0 : [0, 0.16, 0.32, 0.5, 0.69][b.chapter]
+          if (pressure && i === 0) enemy.cover = true
+          enemy.hp = enemy.max = Math.round(enemy.max * (1.6 + pressure * 2))
+          enemy.siege -= pressure * 0.45
         }
       }
     }

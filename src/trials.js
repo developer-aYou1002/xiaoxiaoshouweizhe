@@ -27,7 +27,7 @@ function page(s, btn) {
       ['移速 +8%', '攻城提前 0.35 秒'].join(' · '),
       '移速 +16% · 攻城提前 0.7 秒，突袭多一名红标敌人',
     ][s.tier ?? 0] +
-    '<br>下一场生效，主线失守不额外加成。</small>'
+    '<br>标准主线连败两次后援军延缓攻城，过关后撤离。</small>'
   )
 }
 module.exports = { tier, tiers, page, chooseTier, replay, settle, pick, valid, replayMenu }

@@ -23,7 +23,7 @@ function weaponLocked(s) {
   return !trialMode && s.locked
 }
 const upgrades = {
-  power: ['基础攻击', '每级 +10%', 30],
+  power: ['基础攻击', '前15级每级 +10%，之后每级 +8%', 30],
   speed: ['攻击速度', '每级 +5%', 20],
   crit: ['暴击率', '每级 +2%', 20],
   burst: ['暴击伤害', '每级 +10%', 20],
@@ -138,6 +138,8 @@ function settle(s, b, rng = Math.random) {
   require('./guide').remember(s, b)
   if (b.report) s.report = b.report
   s.gold += coins
+  if (win) delete s.setbacks
+  else if (!s.tier) s.setbacks = Math.min(4, (s.setbacks || 0) + 1)
   if (win) {
     s.cleared++
     const end = s.cleared % 20 === 0
@@ -174,6 +176,7 @@ function validate(s) {
     !s ||
     s.version !== 1 ||
     ![s.gold, s.cleared, s.round, s.rev, s.hero, s.weapon].every(count) ||
+    (s.setbacks !== undefined && (!count(s.setbacks) || s.setbacks > 4)) ||
     !s.round ||
     s.cleared > 100
   )
