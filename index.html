@@ -2008,6 +2008,198 @@ aside:not(:empty) {
     }
   });
 
+  // src/music.js
+  var require_music = __commonJS({
+    "src/music.js"(exports, module) {
+      var tracks = [
+        [
+          "\u98CE\u94C3\u8425\u5730",
+          90,
+          60,
+          [0, -5, -3, -7],
+          [4, 7, 12, null, 9, 7, 4, null, 2, 4, 7, 9, 7, null, 2, null],
+          "sine"
+        ],
+        ["\u9752\u98CE\u884C\u519B", 112, 62, [0, 5, 7, 0], [0, 7, 4, 7, 9, null, 7, 4, 0, 2, 4, 7, 4, 2, 0, null], "triangle"],
+        [
+          "\u5CE1\u8C37\u8FFD\u9010",
+          126,
+          57,
+          [0, -2, -5, -7],
+          [0, 3, 7, 0, 10, 7, 3, 7, 12, null, 10, 7, 5, 3, 2, null],
+          "triangle"
+        ],
+        [
+          "\u51B0\u6E56\u661F\u5149",
+          104,
+          65,
+          [0, -3, -5, -7],
+          [12, null, 7, 9, 4, null, 2, 7, 9, null, 12, 14, 16, 14, 12, null],
+          "sine"
+        ],
+        [
+          "\u6797\u95F4\u8DC3\u6B65",
+          118,
+          59,
+          [0, 3, 5, -2],
+          [0, null, 7, 10, 12, 10, 7, null, 3, 5, 7, null, 10, 7, 5, 3],
+          "triangle"
+        ],
+        [
+          "\u6C38\u591C\u5DE1\u793C",
+          128,
+          55,
+          [0, -4, -2, -5],
+          [12, 7, 3, 0, 7, 3, 10, 7, 12, 14, 15, null, 14, 10, 7, null],
+          "triangle"
+        ],
+        ["\u738B\u5EA7\u51B3\u6218", 146, 55, [0, 1, 3, -2], [0, 0, 7, 0, 12, 7, 6, 3, 0, 0, 10, 7, 13, 12, 7, 6], "sawtooth"]
+      ];
+      var cues = {
+        click: [0.045, "sine", 610, 830],
+        pick: [0.09, "triangle", 523, 659, 784],
+        unlock: [0.12, "sine", 392, 523, 659, 784, 1047],
+        win: [0.13, "triangle", 523, 659, 784, 1047, 988, 1175, 1047],
+        loss: [0.18, "triangle", 392, 349, 311, 196],
+        hit: [0.054, "triangle", 186, 92],
+        down: [0.06, "sine", 470, 310, 185],
+        knife: [0.045, "sine", 1440, 860],
+        axe: [0.076, "triangle", 185, 76, 104],
+        sword: [0.06, "triangle", 990, 1480, 1980],
+        rapid: [0.06, "triangle", 440, 660, 880],
+        freeze: [0.1, "sine", 1200, 1600, 1800],
+        bolt: [0.08, "sawtooth", 180, 80, 64],
+        flame: [0.065, "triangle", 147, 220, 294, 440, 588],
+        snow: [0.12, "sine", 1046, 1568, 2093, 1975, 1568],
+        storm: [0.066, "sawtooth", 92, 196, 98, 392, 65],
+        shade: [0.075, "triangle", 784, 587, 392, 587, 784],
+        thorn: [0.1, "sine", 523, 659, 784, 988, 1175],
+        void: [0.15, "triangle", 330, 247, 165, 110, 55]
+      };
+      var castNames = ["rapid", "freeze", "bolt", "flame", "snow", "storm", "shade", "thorn", "void"];
+      function note(ctx, bus, type, hz, when, length, volume, end = hz) {
+        const osc = ctx.createOscillator(), env = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(hz, when);
+        osc.frequency.exponentialRampToValueAtTime(end, when + length);
+        const gain = volume * (type === "sawtooth" ? 0.3 : 1);
+        env.gain.setValueAtTime(1e-4, when);
+        env.gain.linearRampToValueAtTime(gain, when + 9e-3);
+        env.gain.exponentialRampToValueAtTime(1e-4, when + length);
+        osc.connect(env);
+        env.connect(bus);
+        osc.start(when);
+        osc.stop(when + length + 0.01);
+      }
+      function beat(ctx, out, id, i, when) {
+        const [, bpm, key, bass, melody, type] = tracks[id], tick = 30 / bpm;
+        const root = key + bass[Math.floor(i / 16) % 4];
+        const freq = (n2) => 440 * 2 ** ((n2 - 69) / 12);
+        const n = melody[i % 16];
+        if (n !== null)
+          note(ctx, out, type, freq(root + n + (i >= 64 && i % 4 === 0 ? 12 : 0)), when, tick * 2.2, 0.047);
+        if (i % 4 === 0) note(ctx, out, "triangle", freq(root - 12), when, tick * 4, 0.07);
+        if (i % 4 === 2) note(ctx, out, "sine", freq(root + 7), when, tick * 2, 0.032);
+        if (id && i % 4 === 0) note(ctx, out, "sine", 130, when, 0.16, 0.095, 46);
+        if (id && i % 4 === 2) note(ctx, out, "triangle", 1400, when, 0.046, 0.022, 370);
+        return tick;
+      }
+      function sound2(ctx, out, name, when) {
+        const [len, type, ...tones] = cues[name];
+        tones.forEach(
+          (hz, i) => note(
+            ctx,
+            out,
+            type,
+            hz,
+            when + i * len,
+            len * 1.95,
+            0.086,
+            name === "axe" || name === "hit" ? hz * 0.45 : hz
+          )
+        );
+      }
+      module.exports = { tracks, cues, beat, sound: sound2, castNames };
+    }
+  });
+
+  // src/audio.js
+  var require_audio = __commonJS({
+    "src/audio.js"(exports, module) {
+      var { beat, sound: sound2, castNames } = require_music();
+      module.exports = function audio() {
+        let ctx, bus, timer, track = 0, step = 0, next = 0, enabled = false;
+        let lastHit = 0, lastVolley = 0;
+        const played = /* @__PURE__ */ new WeakSet();
+        function pump() {
+          if (!enabled || document.hidden || track < 0 || ctx.state !== "running") return;
+          next = Math.max(next, ctx.currentTime);
+          while (next < ctx.currentTime + 0.12) {
+            next += beat(ctx, bus, track, step, next);
+            step = (step + 1) % 128;
+          }
+        }
+        function enable(on) {
+          if (!on) {
+            enabled = false;
+            clearInterval(timer);
+            if (bus) {
+              bus.disconnect();
+              bus = null;
+            }
+            return;
+          }
+          if (!window.AudioContext || document.hidden) return;
+          if (!ctx) {
+            try {
+              ctx = new AudioContext();
+            } catch {
+              return;
+            }
+          }
+          if (ctx.state !== "running") ctx.resume().catch(() => {
+          });
+          if (enabled) return;
+          enabled = true;
+          bus = ctx.createGain();
+          bus.gain.value = 0.72;
+          bus.connect(ctx.destination);
+          next = ctx.currentTime;
+          timer = setInterval(pump, 70);
+          pump();
+        }
+        function scene(id) {
+          if (track === id) return;
+          track = id;
+          step = 0;
+          next = ctx?.currentTime || 0;
+          pump();
+        }
+        function cue(name) {
+          if (enabled && !document.hidden) sound2(ctx, bus, name, ctx.currentTime);
+        }
+        function combat(b2, kills) {
+          if (!enabled) return;
+          scene(b2.foes.some((e) => e.boss && !e.dead) ? 6 : b2.chapter + 1);
+          for (const f of b2.fx) {
+            if (played.has(f)) continue;
+            played.add(f);
+            if (f.type === "skill") cue(castNames[f.i === 3 ? 3 + b2.h : f.i]);
+            if (f.type === "throw" && ctx.currentTime >= lastVolley) {
+              cue(["knife", "axe", "sword"][b2.w]);
+              lastVolley = ctx.currentTime + 0.12;
+            }
+            if ((f.type === "wall" || f.type === "hit") && ctx.currentTime >= lastHit) {
+              cue(kills < b2.kills ? "down" : "hit");
+              lastHit = ctx.currentTime + 0.12;
+            }
+          }
+        }
+        return { enable, scene, cue, combat };
+      };
+    }
+  });
+
   // src/effects.js
   var require_effects = __commonJS({
     "src/effects.js"(exports, module) {
@@ -3668,7 +3860,6 @@ aside:not(:empty) {
   var view;
   var b;
   var paused = false;
-  var audio;
   var storage;
   function warn(message) {
     $("aside").textContent = message;
@@ -3682,18 +3873,7 @@ aside:not(:empty) {
       storage = null;
     }
   }
-  function tone(f) {
-    if (s.muted || !window.AudioContext) return;
-    audio ??= new AudioContext();
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.frequency.value = f;
-    o.connect(g);
-    g.connect(audio.destination);
-    g.gain.setValueAtTime(0.055, audio.currentTime);
-    g.gain.exponentialRampToValueAtTime(1e-3, audio.currentTime + 0.16);
-    o.start();
-    o.stop(audio.currentTime + 0.17);
-  }
+  var music = require_audio()();
   var heroes = [];
   var arms = [];
   var img = (src) => '<img alt="" src="' + src + '">';
@@ -3724,6 +3904,7 @@ aside:not(:empty) {
     idleRequest = requestAnimationFrame(animate);
   }
   function camp() {
+    music.scene(0);
     b = null;
     paused = false;
     view.terrain(R.chapter(s));
@@ -3864,6 +4045,7 @@ aside:not(:empty) {
   var last = 0;
   var delta = 0;
   function pause() {
+    music.scene(-1);
     cancelAnimationFrame(raf);
     paused = true;
     b.aim = null;
@@ -3891,16 +4073,17 @@ aside:not(:empty) {
         freezeUntil = now + 42;
       }
     }
-    if (b.kills > kills) tone(470);
+    music.combat(b, kills);
     if (b.state === "play") return raf = requestAnimationFrame(frame);
+    music.scene(0);
+    music.cue(b.state === "won" ? "win" : "loss");
     if (b.mode) return trialResult();
     const n = R.settle(s, b);
     save();
     if (s.pending) {
-      tone(880);
+      if ([...R.heroes, ...R.weapons].some((item) => item[1] === s.cleared)) music.cue("unlock");
       camp();
     } else {
-      tone(165);
       panel(
         "\u9632\u7EBF\u5931\u5B88",
         report(b.report) + `<h2>\u7B2C ${b.stage} \u5173</h2><p>\u51FB\u8D25 ${b.kills} \u540D\u654C\u4EBA \xB7 \u83B7\u5F97 \u25C6 ${n}</p><p>\u672C\u7AE0\u5F3A\u5316\u5DF2\u4FDD\u7559\u3002${!s.tier && s.setbacks >= 2 ? "\u63F4\u519B\u5DF2\u62B5\u8FBE\uFF0C\u539F\u5173\u7A81\u88AD\u53D6\u6D88\u91D1\u76FE\u5E76\u5EF6\u7F13\u653B\u57CE\u3002" : ""}${b.siegeHits ? `\u7EA2\u6807\u654C\u4EBA\u653B\u57CE ${b.siegeHits} \u6B21\u3002\u6309\u4F4F\u7784\u51C6\u7EA2\u6807\uFF0C\u51B0\u5C01\u53EF\u6682\u505C\u5012\u8BA1\u65F6\u3002` : "\u56DE\u8425\u540E\u53EF\u63D0\u5347\u6C38\u4E45\u5C5E\u6027\uFF0C\u7EE7\u7EED\u6311\u6218\u8FD9\u4E00\u5173\u3002"}</p>`,
@@ -3946,6 +4129,7 @@ aside:not(:empty) {
     return replayPage(fight.chapter, text);
   }
   function resume() {
+    music.scene(b.chapter + 1);
     paused = false;
     freezeUntil = 0;
     last = performance.now();
@@ -3961,10 +4145,12 @@ aside:not(:empty) {
       s.muted = !s.muted;
       save();
       button.textContent = s.muted ? "\u97F3\u6548\u5173" : "\u97F3\u6548\u5F00";
-      tone(650);
+      music.enable(!s.muted);
+      music.cue("click");
       return;
     }
-    tone(340);
+    music.enable(!s.muted);
+    if (cmd !== "skill") music.cue(["buy", "forge", "pick"].includes(cmd) ? "pick" : "click");
     switch (cmd) {
       case "camp":
         return camp();
@@ -4057,7 +4243,7 @@ aside:not(:empty) {
       case "resume":
         return resume();
       case "skill":
-        if (B.trigger(b, i)) tone(750);
+        B.trigger(b, i);
         return;
       case "auto":
         s.auto = b.auto = !s.auto;
@@ -4119,11 +4305,15 @@ aside:not(:empty) {
     if (ui.classList.contains("home")) camp();
     else if (ui.querySelector("[data-do=collect]")) rewards();
   }
-  window.addEventListener("pagehide", leave);
+  window.addEventListener("pagehide", () => {
+    music.enable(false);
+    leave();
+  });
   window.addEventListener("pageshow", () => {
     if (!document.hidden) back();
   });
   document.onvisibilitychange = () => {
+    if (s) music.enable(!document.hidden && !s.muted);
     if (document.hidden) leave();
     else back();
     if (document.hidden && b && !paused) pause();

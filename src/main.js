@@ -15,7 +15,6 @@ let s,
   view,
   b,
   paused = false,
-  audio,
   storage
 function warn(message) {
   $('aside').textContent = message
@@ -29,19 +28,7 @@ function save() {
     storage = null
   }
 }
-function tone(f) {
-  if (s.muted || !window.AudioContext) return
-  audio ??= new AudioContext()
-  const o = audio.createOscillator(),
-    g = audio.createGain()
-  o.frequency.value = f
-  o.connect(g)
-  g.connect(audio.destination)
-  g.gain.setValueAtTime(0.055, audio.currentTime)
-  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.16)
-  o.start()
-  o.stop(audio.currentTime + 0.17)
-}
+const music = require('./audio')()
 const heroes = [],
   arms = []
 const img = (src) => '<img alt="" src="' + src + '">'
@@ -73,6 +60,7 @@ function showGuard() {
   idleRequest = requestAnimationFrame(animate)
 }
 function camp() {
+  music.scene(0)
   b = null
   paused = false
   view.terrain(R.chapter(s))
@@ -268,6 +256,7 @@ let raf,
   last = 0,
   delta = 0
 function pause() {
+  music.scene(-1)
   cancelAnimationFrame(raf)
   paused = true
   b.aim = null
@@ -306,16 +295,17 @@ function frame(now) {
       freezeUntil = now + 42
     }
   }
-  if (b.kills > kills) tone(470)
+  music.combat(b, kills)
   if (b.state === 'play') return (raf = requestAnimationFrame(frame))
+  music.scene(0)
+  music.cue(b.state === 'won' ? 'win' : 'loss')
   if (b.mode) return trialResult()
   const n = R.settle(s, b)
   save()
   if (s.pending) {
-    tone(880)
+    if ([...R.heroes, ...R.weapons].some((item) => item[1] === s.cleared)) music.cue('unlock')
     camp()
   } else {
-    tone(165)
     panel(
       '防线失守',
       report(b.report) +
@@ -388,6 +378,7 @@ function trialResult() {
   return replayPage(fight.chapter, text)
 }
 function resume() {
+  music.scene(b.chapter + 1)
   paused = false
   freezeUntil = 0
   last = performance.now()
@@ -404,10 +395,12 @@ ui.onclick = (e) => {
     s.muted = !s.muted
     save()
     button.textContent = s.muted ? '音效关' : '音效开'
-    tone(650)
+    music.enable(!s.muted)
+    music.cue('click')
     return
   }
-  tone(340)
+  music.enable(!s.muted)
+  if (cmd !== 'skill') music.cue(['buy', 'forge', 'pick'].includes(cmd) ? 'pick' : 'click')
   switch (cmd) {
     case 'camp':
       return camp()
@@ -516,7 +509,7 @@ ui.onclick = (e) => {
     case 'resume':
       return resume()
     case 'skill':
-      if (B.trigger(b, i)) tone(750)
+      B.trigger(b, i)
       return
     case 'auto':
       s.auto = b.auto = !s.auto
@@ -578,11 +571,15 @@ function back() {
   if (ui.classList.contains('home')) camp()
   else if (ui.querySelector('[data-do=collect]')) rewards()
 }
-window.addEventListener('pagehide', leave)
+window.addEventListener('pagehide', () => {
+  music.enable(false)
+  leave()
+})
 window.addEventListener('pageshow', () => {
   if (!document.hidden) back()
 })
 document.onvisibilitychange = () => {
+  if (s) music.enable(!document.hidden && !s.muted)
   if (document.hidden) leave()
   else back()
   if (document.hidden && b && !paused) pause()
