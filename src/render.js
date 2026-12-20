@@ -814,8 +814,8 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
         if (tick !== prev) {
           prev = tick
           ctx.clearRect(0, 0, 512, 256)
-          ctx.drawImage(team(h, Math.floor(tick / 2)), 0, 0)
-          ctx.drawImage(team(h, 48 + ((tick + 24) % 48)), 256, 0)
+          ctx.drawImage(team(h, Math.floor(tick / 2), true), 0, 0)
+          ctx.drawImage(team(h, 48 + ((tick + 24) % 48), true), 256, 0)
         }
         requestAnimationFrame(animate)
       }

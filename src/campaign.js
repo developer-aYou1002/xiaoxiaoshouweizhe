@@ -190,6 +190,7 @@ function validate(s) {
   )
     return false
   if (!Array.isArray(s.master) || s.master.length !== 3 || !s.master.every(count)) return false
+  if (Array.isArray(s.cards) || Array.isArray(s.levels)) return false
   if (!s.cards || !s.levels || typeof s.cards !== 'object' || typeof s.levels !== 'object') return false
   for (const [k, n] of Object.entries(s.cards))
     if (!count(n) || !Object.hasOwn(cards, k) || n > cards[k][5]) return false
@@ -221,18 +222,35 @@ function validate(s) {
   )
 }
 const slot = 'little-guards-v1'
-function load(storage) {
+function inspect(storage) {
+  let damaged = false
   for (const name of [slot, slot + '-backup']) {
+    const raw = storage.getItem(name)
+    if (raw == null) continue
     try {
-      const data = JSON.parse(storage.getItem(name))
-      if (validate(data)) return data
+      const data = JSON.parse(raw)
+      if (validate(data)) return { state: data, recovered: name !== slot }
     } catch {}
+    damaged = true
   }
-  return fresh()
+  return { state: fresh(), damaged }
+}
+function load(storage) {
+  return inspect(storage).state
+}
+// 仅在明确确认导入时使用。原始坏档先完整隔离，若空间不足则不动主记录。
+function restore(s, storage) {
+  if (!inspect(storage).damaged) return save(s, storage)
+  if (!validate(s) || s.rev !== 0) throw Error('无法恢复')
+  const raw = [slot, slot + '-backup'].map((key) => storage.getItem(key))
+  storage.setItem(slot + '-damaged-' + Date.now(), JSON.stringify(raw))
+  storage.setItem(slot, JSON.stringify({ ...s, rev: 1 }))
+  s.rev = 1
 }
 function save(s, storage) {
   if (!validate(s)) throw Error('进度异常，已停止写入')
-  const current = load(storage)
+  const { state: current, damaged } = inspect(storage)
+  if (damaged) throw Error('存档异常，已保留原数据')
   if (current.rev !== s.rev) throw Error('其他窗口已更新进度，请刷新')
   if (s.rev) storage.setItem(slot + '-backup', JSON.stringify(current))
   storage.setItem(slot, JSON.stringify({ ...s, rev: s.rev + 1 }))
@@ -262,6 +280,8 @@ module.exports = {
   choose,
   nextRound,
   validate,
+  inspect,
+  restore,
   load,
   save,
 }

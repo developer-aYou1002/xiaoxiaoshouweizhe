@@ -19,15 +19,24 @@ module.exports = function monsterFrames() {
   return (e, chapter, mode, t) => {
     const hurt = !e.dead && e.hit > 0
     const step = Math.min(23, Math.floor(t * 24))
-    const key = [e.boss || e.kind, e.trait, mode, step, hurt].join('/')
-    if (!cache.has(key)) {
-      if (cache.size >= 384) cache.delete(cache.keys().next().value)
-      const frame = document.createElement('canvas')
-      frame.width = frame.height = 160
+    const key = [e.boss ? chapter : e.kind, e.trait, mode, step, hurt].join('/')
+    // 192 帧约占 18.75 MiB。优先复用最久没画过的画布，避免大量短命像素缓冲。
+    let frame = cache.get(key)
+    if (frame) cache.delete(key)
+    else {
+      if (cache.size >= 192) {
+        const oldest = cache.keys().next().value
+        frame = cache.get(oldest)
+        cache.delete(oldest)
+      } else {
+        frame = document.createElement('canvas')
+        frame.height = 160
+      }
+      frame.width = 160
       draw(frame.getContext('2d'), e.kind, e.boss ? chapter : -1, mode, step / 24, hurt, e.trait)
-      cache.set(key, frame)
     }
-    return cache.get(key)
+    cache.set(key, frame)
+    return frame
   }
 }
 function draw(c, kind, king, mode, t, hurt, trait) {

@@ -17,6 +17,7 @@ let s,
   view,
   b,
   paused = false,
+  damagedStorage,
   storage
 function warn(message) {
   $('aside').textContent = message
@@ -30,6 +31,7 @@ function save() {
     storage = null
   }
 }
+const meter = require('./performance')()
 const music = require('./audio')()
 const heroes = [],
   arms = []
@@ -288,6 +290,7 @@ let raf,
   last = 0,
   delta = 0
 function pause() {
+  meter?.finish()
   music.scene(-1)
   cancelAnimationFrame(raf)
   paused = true
@@ -317,6 +320,7 @@ function frame(now) {
     delta -= 1 / 120
   }
   if (now >= freezeUntil || b.state !== 'play') {
+    meter?.frame(now)
     view.draw(b)
     if (
       now - lastHeavy > 320 &&
@@ -329,6 +333,7 @@ function frame(now) {
   }
   music.combat(b, kills)
   if (b.state === 'play') return (raf = requestAnimationFrame(frame))
+  meter?.finish()
   music.scene(0)
   music.cue(b.state === 'won' ? 'win' : 'loss')
   if (b.mode) return trialResult()
@@ -410,6 +415,7 @@ function trialResult() {
   return replayPage(fight.chapter, text)
 }
 function resume() {
+  meter?.start()
   music.scene(b.chapter + 1)
   paused = false
   freezeUntil = 0
@@ -434,6 +440,16 @@ ui.onclick = (e) => {
   music.enable(!s.muted)
   if (cmd !== 'skill') music.cue(['buy', 'forge', 'pick'].includes(cmd) ? 'pick' : 'click')
   switch (cmd) {
+    case 'archive':
+      if (RANGER_DEMO) return
+      return require('./archive').show(s, storage || damagedStorage, panel, btn, (next) => {
+        storage ??= damagedStorage
+        damagedStorage = null
+        warn('')
+        s = next
+        music.enable(!s.muted)
+        camp()
+      })
     case 'lesson':
     case 'teaching':
       if (cmd === 'teaching') {
@@ -442,7 +458,7 @@ ui.onclick = (e) => {
       }
       return panel(
         '守卫手册',
-        lessons.page(s, btn),
+        btn('archive', '本机存档 · 导出与恢复', 'small') + lessons.page(s, btn),
         btn('teaching', s.learning ? '跳过引导' : '开启引导', 'small') + btn('camp', '返回营地', 'main'),
       )
     case 'camp':
@@ -633,7 +649,17 @@ document.onvisibilitychange = () => {
 async function init() {
   try {
     storage = RANGER_DEMO ? null : localStorage
-    s = RANGER_DEMO ? R.fresh() : R.load(storage)
+    if (RANGER_DEMO) s = R.fresh()
+    else {
+      const loaded = R.inspect(storage)
+      s = loaded.state
+      if (loaded.recovered) warn('主存档不可读，已恢复上一次备份')
+      if (loaded.damaged) {
+        damagedStorage = storage
+        storage = null
+        warn('存档异常，未覆盖原数据，本次进度仅在此页有效')
+      }
+    }
   } catch {
     warn('存储不可用 · 仅本次有效')
     s = R.fresh()

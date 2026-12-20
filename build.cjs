@@ -33,7 +33,7 @@ async function build() {
       : []
     fs.writeFileSync(
       demo ? 'ranger.html' : 'index.html',
-      `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小小守卫者${demo ? ' · 赤焰游侠试装' : ''}</title><link rel="icon" href="data:,"><style>${fs.readFileSync('src/game.css')}${demo ? fs.readFileSync('赤焰游侠/切换.css') : ''}</style>${bar}<main><canvas width="720" height="1280"></canvas><article>正在集结守卫…</article><aside></aside></main><script>const assets=${JSON.stringify(demo ? images : images.map((src, i) => ([1, 3, 5].includes(i) ? null : src)))};${demo ? 'const outfits=' + JSON.stringify(data) + ';' : ''}\n${js}</script></html>\n`,
+      `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>小小守卫者${demo ? ' · 赤焰游侠试装' : ''}</title><link rel="icon" href="data:,"><style>${fs.readFileSync('src/game.css')}${demo ? fs.readFileSync('赤焰游侠/切换.css') : ''}</style>${bar}<main><canvas width="720" height="1280"></canvas><article>正在集结守卫…</article><aside></aside></main><script>const assets=${JSON.stringify(demo ? images : images.map((src, i) => ([1, 3, 5].includes(i) ? null : src)))};${demo ? 'const outfits=' + JSON.stringify(data) + ';' : ''}\n${js}</script></html>\n`,
     )
   }
 }

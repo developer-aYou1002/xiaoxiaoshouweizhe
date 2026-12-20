@@ -10,8 +10,10 @@ module.exports = function effects(c) {
     fn()
     c.restore()
   }
+  const paths = new Map()
   function shape(d, color, edge, width = 1.5) {
-    const p = new Path2D(d)
+    if (!paths.has(d)) paths.set(d, new Path2D(d))
+    const p = paths.get(d)
     if (color) {
       c.fillStyle = color
       c.fill(p)
