@@ -90,8 +90,9 @@ function camp() {
   const ready = Object.keys(R.upgrades).some(
     (id) => R.level(s, id) < R.upgrades[id][2] && R.price(s, id) <= s.gold,
   )
-  const tip =
-    info.chapter > 0 && info.local <= 3
+  const tip = RANGER_DEMO
+    ? '试装 · 回营自由换人换兵器，刷新重置'
+    : info.chapter > 0 && info.local <= 3
       ? '换章缓冲 · 敌人生命 −' +
         [38, 24, 11][info.local - 1] +
         '% · ' +
@@ -101,7 +102,7 @@ function camp() {
         : '首次出战后，本章武器锁定'
   const tools = [
     ['hero', img(heroes[s.hero]), R.heroes[s.hero][0]],
-    ['weapon', img(arms[s.weapon]), R.weapons[s.weapon][0] + (s.locked ? ' · 已定' : '')],
+    ['weapon', img(arms[s.weapon]), R.weapons[s.weapon][0] + (R.weaponLocked(s) ? ' · 已定' : '')],
     ['upgrade', '<i class="boost">⇈</i>', '永久强化' + (ready ? '<sup>!</sup>' : '')],
     ['cards', '<i class="deck">✦</i>', '本章强化' + (count ? '<sup>' + count + '</sup>' : '')],
   ]
@@ -159,9 +160,9 @@ function roster(type) {
           locked = !R.unlocked(s, items, i)
         return btn(
           type + '-' + i,
-          `${img((hero ? heroes : arms)[i])}<em>${active ? '出战中' : locked ? n + ' 关后' : !hero && s.locked ? '下章可换' : '选择'}</em><b>${name}</b><small>${desc}</small>${hero ? `<small><b>${skill}</b> · ${effect}</small>` : ''}`,
+          `${img((hero ? heroes : arms)[i])}<em>${active ? '出战中' : locked ? n + ' 关后' : !hero && R.weaponLocked(s) ? '下章可换' : '选择'}</em><b>${name}</b><small>${desc}</small>${hero ? `<small><b>${skill}</b> · ${effect}</small>` : ''}`,
           'row ' + (active ? 'selected' : ''),
-          active || locked || (!hero && s.locked),
+          active || locked || (!hero && R.weaponLocked(s)),
         )
       })
       .join(''),

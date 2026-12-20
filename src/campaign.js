@@ -14,6 +14,14 @@ const heroes = [
   ['森林精灵', 70, '命中附加持续毒伤', '荆棘领域', '缠绕并持续伤害全场敌人 6 秒'],
   ['深渊领主', 90, '每次击杀增加本关攻击，最多叠加 50 次', '深渊黑洞', '牵引敌人并持续造成范围伤害 6 秒'],
 ]
+// 试装页使用独立的内存战役，解锁表同时用于图鉴、地图和通关提示。
+const freeLoadout = typeof RANGER_DEMO !== 'undefined' && RANGER_DEMO
+if (freeLoadout) {
+  for (const item of [...heroes, ...weapons]) item[1] = 0
+}
+function weaponLocked(s) {
+  return !freeLoadout && s.locked
+}
 const upgrades = {
   power: ['基础攻击', '每级 +10%', 30],
   speed: ['攻击速度', '每级 +5%', 20],
@@ -72,7 +80,7 @@ function select(s, h, w) {
     s.cleared === 100 ||
     !unlocked(s, heroes, h) ||
     !unlocked(s, weapons, w) ||
-    (s.locked && s.weapon !== w)
+    (weaponLocked(s) && s.weapon !== w)
   )
     return false
   s.hero = h
@@ -232,6 +240,7 @@ module.exports = {
   fresh,
   chapter,
   unlocked,
+  weaponLocked,
   select,
   level,
   price,
