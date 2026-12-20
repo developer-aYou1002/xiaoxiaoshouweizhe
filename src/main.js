@@ -1,3 +1,4 @@
+const insignia = require('./insignia')
 const lessons = require('./lessons')
 const icon = require('./icons')
 const Rewards = require('./rewards')
@@ -209,6 +210,7 @@ function workshop(tab = 'gear', scroll = 0) {
       '<h2>首胜后开放</h2><p>通过第一关后可以锻造装备、学习天赋、修筑城防和升级守卫绝技。</p>',
     )
   panel('守卫工坊', stats() + W.page(s, tab, btn))
+  ui.classList.add('smith')
   ui.querySelector('.list').scrollTop = scroll
 }
 function cards() {
@@ -251,16 +253,19 @@ function reward() {
     '第 ' + s.cleared + ' 关胜利',
     reveal +
       report(s.report) +
-      `<p>获得 ◆ ${p.coins}</p>${s.learning && s.cleared === 1 ? '<small>选一项带入下一关，失守后强化仍保留。</small>' : ''}<h2>${end ? '永久专精' : R.weapons[s.weapon][0] + '强化'} · 三选一</h2>` +
+      `<div class="loot"><span>获得 ◆ ${p.coins}</span></div>${s.learning && s.cleared === 1 ? '<small>选一项带入下一关，失守后强化仍保留。</small>' : ''}<h2>${end ? '永久专精' : R.weapons[s.weapon][0] + '强化'} · 三选一</h2>` +
       (end ? '' : Evo.target(s)) +
       p.options
         .map((id, i) => {
           const a = R.cards[id]
           return btn(
             'pick-' + i,
-            end
-              ? R.master[id]
-              : `<em>${['普通', '稀有', '史诗'][a[4]]} · Lv.${(s.cards[id] || 0) + 1}</em>${a[s.weapon]}<small>${a[3]}</small>${Evo.hint(s, id)}`,
+            insignia(end ? ['blade', 'speed', 'nova'][id] : id) +
+              '<span class="option">' +
+              (end
+                ? R.master[id]
+                : `<em>${['普通', '稀有', '史诗'][a[4]]} · Lv.${(s.cards[id] || 0) + 1}</em>${a[s.weapon]}<small>${a[3]}</small>${Evo.hint(s, id)}`) +
+              '</span>',
             'row card grade' + (end ? 2 : a[4]),
           )
         })
@@ -268,6 +273,7 @@ function reward() {
       (end ? '<p>本章完成，清空章内强化。永久专精跨章生效。</p>' : ''),
     end ? '' : btn('reroll', '刷新 · 剩余 ' + p.left + ' 次', '', !p.left),
   )
+  ui.classList.add('settlement')
 }
 function hud() {
   ui.className = 'fight'
@@ -519,7 +525,9 @@ ui.onclick = (e) => {
       return workshop(key)
     case 'forge':
       if (W.buy(s, key)) save()
-      return workshop(W.items[key][0], ui.querySelector('.list').scrollTop)
+      workshop(W.items[key][0], ui.querySelector('.list').scrollTop)
+      ui.querySelector('[data-do="forge-' + key + '"]')?.classList.add('crafted')
+      return
     case 'track': {
       const top = ui.querySelector('.list').scrollTop
       if (Evo.track(s, i)) save()

@@ -93,8 +93,24 @@ function page(s, tab, btn) {
       const price = status && status !== '金币不足' ? status : '◆ ' + cost
       return btn(
         'forge-' + k,
-        '<em>' + price + '</em>' + name + '<small>' + detail + '</small>',
-        'row rank' + n,
+        require('./insignia')(k) +
+          '<span class="option"><em>' +
+          price +
+          '</em>' +
+          name +
+          '<small>' +
+          detail +
+          '</small>' +
+          (tab === 'gear'
+            ? '<span class="gems" aria-label="品质 ' +
+              n +
+              ' 级">' +
+              '◆'.repeat(n) +
+              '◇'.repeat(5 - n) +
+              '</span>'
+            : '') +
+          '</span>',
+        'row item rank' + n,
         !!status,
       )
     })

@@ -602,9 +602,127 @@ aside:not(:empty) {
   width: 15cqw;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .reveal { animation: reveal 550ms ease-out; }
+  .reveal {
+    animation: reveal 550ms ease-out;
+  }
   @keyframes reveal {
-    from { transform: scale(.75); opacity: .2; }
-    65% { transform: scale(1.03); filter: brightness(1.4); }
+    from {
+      transform: scale(0.75);
+      opacity: 0.2;
+    }
+    65% {
+      transform: scale(1.03);
+      filter: brightness(1.4);
+    }
+  }
+}
+.insignia {
+  width: 13cqw;
+  height: 13cqw;
+  padding: 1cqw;
+  border: 0.46cqw solid #fadc90;
+  border-radius: 3cqw;
+  background: radial-gradient(circle at 35% 16%, #5376a6, #1c3158 67%, #10172a);
+  box-shadow:
+    inset 0 0.7cqw #ffffff2e,
+    0 0.9cqw #111933;
+}
+.settlement .card,
+.smith .item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2.6cqw;
+  align-items: center;
+  padding: 2cqw 2.6cqw;
+  margin: 1.7cqw 0;
+  line-height: 1.4;
+  border-left-width: 1.2cqw;
+  background-image: linear-gradient(110deg, #ffffff13, #18253c20);
+}
+.option {
+  min-width: 0;
+}
+.option em {
+  font-size: 3.3cqw;
+  border-radius: 3cqw;
+  padding: 0.25cqw 1.4cqw;
+  background: #0a173e91;
+}
+.option small {
+  line-height: 1.45;
+  font-size: 3.5cqw;
+}
+.settlement .report {
+  padding: 1.2cqw;
+}
+.settlement h2 {
+  font-size: 4.6cqw;
+  margin: 1.1cqw auto;
+}
+.loot {
+  margin: 1cqw auto;
+  color: #ffdb6c;
+}
+.settlement .list {
+  padding-bottom: 0;
+}
+.settlement .grade1 .insignia {
+  background: radial-gradient(#52abdc, #153970);
+}
+.settlement .grade2 .insignia {
+  background: radial-gradient(#cf6ae2, #532979);
+}
+.smith .item {
+  min-height: 24cqw;
+}
+.smith .item:disabled {
+  filter: none;
+  background-color: #14213f;
+}
+.item:disabled em {
+  color: #dfa8a1;
+}
+.gems {
+  font-size: 3.4cqw;
+  color: #ffce65;
+  letter-spacing: 1cqw;
+}
+.smith .rank3 .insignia {
+  border-color: #6cddff;
+}
+.smith .rank4 .insignia {
+  border-color: #ce8eff;
+}
+.smith .rank5 .insignia {
+  background: radial-gradient(#fb7f1f, #6b2519);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .settlement .card {
+    animation: deal 0.26s ease-out backwards;
+  }
+  .settlement .card:nth-of-type(2) {
+    animation-delay: 0.055s;
+  }
+  .settlement .card:nth-of-type(3) {
+    animation-delay: 0.11s;
+  }
+  .crafted .insignia,
+  .settlement .loot {
+    animation: reveal 0.4s ease-out;
+  }
+  .report[open] .meter progress {
+    animation: fill-bar 0.4s ease-out;
+    transform-origin: left;
+  }
+  @keyframes deal {
+    from {
+      opacity: 0.4;
+      transform: translateY(2.4cqw);
+    }
+  }
+  @keyframes fill-bar {
+    from {
+      transform: scaleX(0);
+    }
   }
 }
