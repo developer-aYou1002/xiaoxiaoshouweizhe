@@ -6,6 +6,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     white = '#fff'
   let time = 0,
     rapid = 0
+  const fxArt = require('./effects')(c)
   c.scale(2, 2)
   let ranger = null,
     monsters = null,
@@ -136,6 +137,14 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       if (e.burn > 0 || e.venom > 0 || e.chill > 0 || e.stun > 0 || (b.special > 0 && b.h === 4))
         rect(e.x - 19, e.y + 10, 38, 9, 5, e.burn > 0 ? '#ff6611' : e.chill > 0 ? '#3af' : '#7dff4c')
     }
+    c.save()
+    if (recoil && !fxArt.reduced.matches) {
+      c.translate(e.x, e.y)
+      const squash = 0.13 * Math.sin(recoil * pi)
+      c.scale(1 + squash, 1 - squash)
+      c.translate(-e.x, -e.y)
+      if (e.hit > 0.15) c.filter = 'brightness(1.75)'
+    }
     sprite(
       (e.big ? 5 : 2) + mode,
       Math.min(23, Math.floor(k * 24)),
@@ -145,6 +154,8 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       e.dead ? 1 - 0.45 * k : 1,
       monsters && monsters(e, b.chapter, mode, k),
     )
+    c.restore()
+    fxArt.bind(e, b)
     if (e.trait && !e.dead) {
       const [, , label, color] = traits[e.trait]
       const x = e.x + size * 0.28,
@@ -232,7 +243,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     rect(-2, 7, 4, 3, 1, gold, '#45220c', 0.6)
     c.restore()
   }
-  function drawFx(f) {
+  function drawFx(f, b) {
     const { x, y, t } = f
     c.save()
     c.translate(x, y)
@@ -260,7 +271,18 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
             0.7,
           )
         }
-      words(f.n, 6, -13 - 56 * t, f.crit ? 19 : 14, f.crit ? gold : f.type === 'wall' ? '#ff7556' : white)
+      fxArt.impact(f, b)
+      if (f.crit && !fxArt.reduced.matches) {
+        const scale = 1 + 0.36 * Math.sin(Math.min(1, t * 6) * pi)
+        c.scale(scale, scale)
+      }
+      words(
+        f.crit ? '✦' + f.n : f.n,
+        6,
+        -13 - 56 * t,
+        f.crit ? 19 : 14,
+        f.crit ? gold : f.type === 'wall' ? '#ff7556' : white,
+      )
     }
     c.restore()
   }
@@ -459,6 +481,9 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     time = b.time
     rapid = b.rapid
     terrain(b.chapter)
+    c.save()
+    fxArt.camera(b)
+    fxArt.aura(b)
     if (b.frost > 0 || (b.special > 0 && b.h === 1)) rect(0, 0, 360, 490, 0, '#20cfff40')
     if (b.special > 0 && b.h === 5) {
       c.save()
@@ -506,6 +531,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
     }
     for (const e of [...b.foes].sort((a, z) => a.y - z.y)) enemy(e, b)
     for (const p of b.shots) {
+      fxArt.trail(p, b)
       c.save()
       c.translate(p.x, p.y)
       if (p.shadow || p.orbit) rect(-9, -9, 18, 18, 9, p.shadow ? '#7023abbb' : '#ffe052ac', '#fffaca')
@@ -513,6 +539,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       weapon(b.w, 0, 0, Math.atan2(p.dx, -p.dy), p.age * 15)
       c.restore()
     }
+    const surge = b.fx.findLast((f) => f.type === 'skill' && f.i === 3)
     const k = Math.floor((b.cast || (time * 0.6) % 1) * 24)
     for (const x of b.special > 0 && b.h === 3
       ? b.art === 2
@@ -520,7 +547,16 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
         : [97, 263, 180]
       : [180]) {
       c.globalAlpha = x === 180 ? 1 : 0.65
-      hero(b.h, b.cast ? 0 : 1, x, 455, 84, k, b.facing)
+      const wind = surge && !fxArt.reduced.matches ? Math.sin((pi * surge.t) / 0.44) : 0
+      hero(
+        b.h,
+        b.cast || wind ? 0 : 1,
+        x,
+        455 - 9 * wind,
+        84 + 10 * wind,
+        wind ? Math.floor(surge.t * 52) : k,
+        b.facing,
+      )
     }
     if (b.aim) {
       line(
@@ -555,8 +591,9 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       else if (f.type === 'boom') {
         const r = f.r * (0.4 + f.t * 1.4)
         rect(f.x - r, f.y - r, 2 * r, 2 * r, r, '#ff9b141a', '#ffdc6599', 3)
-      } else if (f.type !== 'throw') drawFx(f)
+      } else if (f.type !== 'throw') drawFx(f, b)
     }
+    c.restore()
     rect(0, 0, 360, 76, 0, grad(0, 76, '#0e183bd9', '#0e183b00'))
     words(
       b.mode === 'endless'

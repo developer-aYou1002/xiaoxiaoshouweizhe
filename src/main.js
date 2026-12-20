@@ -283,6 +283,9 @@ function pause() {
       btn('resume', '继续战斗', 'main'),
   )
 }
+// 只暂停画面，逻辑时钟和输入继续运行，避免连击改变伤害。
+let freezeUntil = 0,
+  lastHeavy = -1
 function frame(now) {
   if (!b || paused) return
   delta += Math.min(0.1, (now - last) / 1000)
@@ -292,7 +295,17 @@ function frame(now) {
     B.step(b, 1 / 120)
     delta -= 1 / 120
   }
-  view.draw(b)
+  if (now >= freezeUntil || b.state !== 'play') {
+    view.draw(b)
+    if (
+      now - lastHeavy > 320 &&
+      b.fx.some((f) => f.t < 0.04 && (f.type === 'wall' || (b.w === 1 && f.crit))) &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      lastHeavy = now
+      freezeUntil = now + 42
+    }
+  }
   if (b.kills > kills) tone(470)
   if (b.state === 'play') return (raf = requestAnimationFrame(frame))
   if (b.mode) return trialResult()
@@ -376,6 +389,7 @@ function trialResult() {
 }
 function resume() {
   paused = false
+  freezeUntil = 0
   last = performance.now()
   delta = 0
   hud()

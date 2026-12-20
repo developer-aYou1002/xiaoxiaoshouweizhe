@@ -1990,6 +1990,163 @@ aside:not(:empty) {
     }
   });
 
+  // src/effects.js
+  var require_effects = __commonJS({
+    "src/effects.js"(exports, module) {
+      var { sin, cos, PI } = Math;
+      var colors = ["#ff6321", "#58ddff", "#ffe135", "#c37dff", "#7ada42", "#ed50be"];
+      module.exports = function effects(c) {
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+        function at(x, y, r, fn) {
+          c.save();
+          c.translate(x, y);
+          c.rotate(r);
+          fn();
+          c.restore();
+        }
+        function shape(d, color, edge, width = 1.5) {
+          const p = new Path2D(d);
+          if (color) {
+            c.fillStyle = color;
+            c.fill(p);
+          }
+          if (edge) {
+            c.strokeStyle = edge;
+            c.lineWidth = width;
+            c.stroke(p);
+          }
+        }
+        function ring(x, y, r, color, width = 2) {
+          c.beginPath();
+          c.arc(x, y, r, 0, 2 * PI);
+          c.strokeStyle = color;
+          c.lineWidth = width;
+          c.stroke();
+        }
+        function trail(p, b2) {
+          const fiery = b2.h === 0 && b2.special > 0;
+          at(p.x, p.y, Math.atan2(p.dx, -p.dy), () => {
+            if (p.fragment) c.scale(0.55, 0.55);
+            c.globalAlpha = p.fragment ? 0.45 : 0.85;
+            if (b2.w === 1) {
+              c.rotate(p.age * 15);
+              shape("M-18 -6 A19 19 0 1 1 6 18 Q30 -4 4 -14 Q-6 -18 -18 -6", "#ffaf26ae", "#ffeb97");
+            } else if (b2.w === 2) {
+              shape("M-31 8 Q0 -24 31 8 Q0 -6 -31 8", "#54dafaac", "#f0ffff", 2);
+              shape("M-21 12 Q0 -2 21 12 Q0 4 -21 12", "#90fdff");
+            } else shape("M-4 0 L0 29 L4 0", fiery ? "#ff742b" : "#8adbff9e", "#fff6be", 0.8);
+            if (fiery) shape("M-6 3Q-9 14 -3 17L-5 12Q5 23 0 36Q12 22 6 2", "#ff5419dc", "#ffd747");
+          });
+        }
+        function aura(b2) {
+          const t = b2.time, h = b2.h, color = colors[h];
+          const cast = b2.fx.findLast((f) => f.type === "skill" && f.i === 3);
+          if (b2.special <= 0) return;
+          if (cast) {
+            const u = cast.t / 0.44;
+            at(180, 449, 0, () => {
+              c.globalAlpha = 1 - u;
+              c.scale(1, 0.41);
+              ring(0, 0, 26 + u * 156, color, 7);
+              ring(0, 0, 18 + u * 150, "#fff8da", 2);
+            });
+          }
+          if (h === 2) {
+            for (let i = 0; i < 5; i++)
+              at(40 + i * 70, 75 + 6 * sin(t * 3 + i), 0, () => {
+                shape("M-46 9 Q-49 -10 -25 -8 Q-11 -34 9 -12 Q39 -17 44 8Z", "#30265cc7", "#b3aeff");
+                if (b2.pulse > 0.35) shape("M-6 1 L-15 18 L-4 14 L-9 29 L13 7 L2 9 L7 0", "#fff959");
+              });
+          }
+          if (h === 3)
+            for (const x of [97, 263, ...b2.art === 2 ? [56, 304] : []])
+              at(x, 462, 0, () => {
+                for (let i = 0; i < 6; i++) {
+                  const u = (t * 1.6 + i / 6) % 1;
+                  c.globalAlpha = 0.74 * (1 - u);
+                  ring(15 * sin(i * 7 + t * 3), -u * 54, 4 + u * 17, "#8843dd", 7);
+                }
+              });
+          if (h === 5)
+            at(180, 206, t * 2, () => {
+              c.scale(1, 0.72);
+              ring(0, 0, 38 + sin(t * 8) * 3, "#ff97e4", 4);
+              for (let i = 0; i < 4; i++) {
+                c.rotate(PI / 2);
+                shape("M0 -36Q103 -51 121 35Q89 -32 0 -29", "#b456ffac", "#ffbcfb");
+              }
+            });
+          for (let i = 0; i < 22; i++) {
+            const phase = (i * 0.618 + t * 0.75) % 1;
+            const a = i * 2.4 + t;
+            if (h === 0)
+              at(180 + sin(a) * (30 + phase * 55), 467 - phase * 85, 0.35 * sin(a), () => {
+                c.globalAlpha = 1 - phase;
+                shape("M0 -28 Q17 1 0 6 Q-12 3 -6 -15 L-4 -7Z", "#ff5423", "#ffbd31");
+                shape("M0 -13Q7 4 0 5Q-6 3 0 -13", "#fff485");
+              });
+            if (h === 1 || h === 4)
+              at((i * 83 + sin(a) * 16 + 360) % 360, 78 + phase * 360, a, () => {
+                if (h === 1) shape("M-5 0H5M0 -5V5M-3 -3L3 3M-3 3L3 -3", null, "#efffff");
+                else shape("M0 5Q-8 -2 0 -7Q8 -1 0 5", "#ffbdd6", "#fff4c6");
+              });
+            if (h === 5)
+              at(
+                180 + cos(a) * (31 + (1 - phase) * 128),
+                206 + sin(a) * (31 + (1 - phase) * 128),
+                a,
+                () => shape("M-6 0L7 -3L3 2Z", "#ffb5ff")
+              );
+          }
+        }
+        function bind(e, b2) {
+          if (e.dead) {
+            const u = e.dead / 0.44;
+            for (let i = 0; i < 6; i++) {
+              const a = i * PI / 3 + e.id;
+              at(e.x + cos(a) * u * 32, e.y + sin(a) * u * 32 - 14 * sin(PI * u), a + u * 4, () => {
+                c.globalAlpha = 1 - u;
+                shape("M-4 0L0 -6L4 0L0 6Z", i % 2 ? "#fff8e6" : "#ffb332", "#ffdf69");
+              });
+            }
+            return;
+          }
+          if (b2.special > 0 && b2.h === 1 || e.freeze > 0)
+            at(e.x, e.y, 0, () => {
+              shape("M-25 14L-21 -11L-10 6L0 -5L8 4L23 -15L25 15L3 23Z", "#6cf3ff97", "#ebffff");
+              shape("M-20 -7L-10 7L-17 15M20 -8L8 7L6 18", null, "#fff");
+            });
+          if (b2.special > 0 && b2.h === 4)
+            at(e.x, e.y, 0, () => {
+              const d = "M-21 20Q29 17 17 3Q12 -3 -8 1L-1 -6M21 21Q-28 12 -18 -3";
+              shape(d, null, "#175337", 6);
+              shape(d, null, "#a1ef43", 3);
+              shape("M-16 5Q-34 3 -29 -8Q-18 -8 -16 5M17 7Q29 -8 30 0Q28 10 17 7", "#9bed31", "#244836");
+            });
+        }
+        function impact(f, b2) {
+          if (f.type !== "hit") return;
+          if (b2.w === 1 && f.crit) shape("M-22 11L-7 6L-13 1L2 3L9 -9M1 3L12 6L25 -3", null, "#753429", 3);
+          if (b2.w === 2) shape("M-24 16L-3 -3L26 -15L2 2Z", "#c5fcff", "#fff");
+          if (f.crit)
+            for (let i = 0; i < 6; i++)
+              at(
+                cos(i * PI / 3) * f.t * 96,
+                sin(i * PI / 3) * f.t * 96,
+                i,
+                () => shape("M-4 0L0 -2L4 0L0 2Z", "#fff091")
+              );
+        }
+        function camera(b2) {
+          if (reduced.matches) return;
+          const hit = b2.fx.findLast((f) => f.t < 0.105 && (f.type === "wall" || f.crit && b2.w === 1));
+          if (hit) c.translate(2 * sin(hit.t * 128), 2 * cos(hit.t * 96));
+        }
+        return { aura, trail, impact, bind, camera, reduced };
+      };
+    }
+  });
+
   // 赤焰游侠/守卫装扮.js
   var require__ = __commonJS({
     "\u8D64\u7130\u6E38\u4FA0/\u5B88\u536B\u88C5\u626E.js"(exports, module) {
@@ -2558,6 +2715,7 @@ aside:not(:empty) {
       module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
         const pi = Math.PI, gold = "#ffdc59", white = "#fff";
         let time = 0, rapid = 0;
+        const fxArt = require_effects()(c);
         c.scale(2, 2);
         let ranger = null, monsters = null, team = null;
         function hero(h, row, x, y, size, k, face = 1) {
@@ -2685,6 +2843,14 @@ aside:not(:empty) {
             if (e.burn > 0 || e.venom > 0 || e.chill > 0 || e.stun > 0 || b2.special > 0 && b2.h === 4)
               rect(e.x - 19, e.y + 10, 38, 9, 5, e.burn > 0 ? "#ff6611" : e.chill > 0 ? "#3af" : "#7dff4c");
           }
+          c.save();
+          if (recoil && !fxArt.reduced.matches) {
+            c.translate(e.x, e.y);
+            const squash = 0.13 * Math.sin(recoil * pi);
+            c.scale(1 + squash, 1 - squash);
+            c.translate(-e.x, -e.y);
+            if (e.hit > 0.15) c.filter = "brightness(1.75)";
+          }
           sprite(
             (e.big ? 5 : 2) + mode,
             Math.min(23, Math.floor(k * 24)),
@@ -2694,6 +2860,8 @@ aside:not(:empty) {
             e.dead ? 1 - 0.45 * k : 1,
             monsters && monsters(e, b2.chapter, mode, k)
           );
+          c.restore();
+          fxArt.bind(e, b2);
           if (e.trait && !e.dead) {
             const [, , label, color] = traits[e.trait];
             const x = e.x + size * 0.28, y = e.y + size * 0.15;
@@ -2779,7 +2947,7 @@ aside:not(:empty) {
           rect(-2, 7, 4, 3, 1, gold, "#45220c", 0.6);
           c.restore();
         }
-        function drawFx(f) {
+        function drawFx(f, b2) {
           const { x, y, t } = f;
           c.save();
           c.translate(x, y);
@@ -2807,7 +2975,18 @@ aside:not(:empty) {
                   0.7
                 );
               }
-            words(f.n, 6, -13 - 56 * t, f.crit ? 19 : 14, f.crit ? gold : f.type === "wall" ? "#ff7556" : white);
+            fxArt.impact(f, b2);
+            if (f.crit && !fxArt.reduced.matches) {
+              const scale = 1 + 0.36 * Math.sin(Math.min(1, t * 6) * pi);
+              c.scale(scale, scale);
+            }
+            words(
+              f.crit ? "\u2726" + f.n : f.n,
+              6,
+              -13 - 56 * t,
+              f.crit ? 19 : 14,
+              f.crit ? gold : f.type === "wall" ? "#ff7556" : white
+            );
           }
           c.restore();
         }
@@ -3004,6 +3183,9 @@ aside:not(:empty) {
           time = b2.time;
           rapid = b2.rapid;
           terrain(b2.chapter);
+          c.save();
+          fxArt.camera(b2);
+          fxArt.aura(b2);
           if (b2.frost > 0 || b2.special > 0 && b2.h === 1) rect(0, 0, 360, 490, 0, "#20cfff40");
           if (b2.special > 0 && b2.h === 5) {
             c.save();
@@ -3050,6 +3232,7 @@ aside:not(:empty) {
           }
           for (const e of [...b2.foes].sort((a, z) => a.y - z.y)) enemy(e, b2);
           for (const p of b2.shots) {
+            fxArt.trail(p, b2);
             c.save();
             c.translate(p.x, p.y);
             if (p.shadow || p.orbit) rect(-9, -9, 18, 18, 9, p.shadow ? "#7023abbb" : "#ffe052ac", "#fffaca");
@@ -3057,10 +3240,20 @@ aside:not(:empty) {
             weapon(b2.w, 0, 0, Math.atan2(p.dx, -p.dy), p.age * 15);
             c.restore();
           }
+          const surge = b2.fx.findLast((f) => f.type === "skill" && f.i === 3);
           const k = Math.floor((b2.cast || time * 0.6 % 1) * 24);
           for (const x of b2.special > 0 && b2.h === 3 ? b2.art === 2 ? [56, 118, 242, 304, 180] : [97, 263, 180] : [180]) {
             c.globalAlpha = x === 180 ? 1 : 0.65;
-            hero(b2.h, b2.cast ? 0 : 1, x, 455, 84, k, b2.facing);
+            const wind = surge && !fxArt.reduced.matches ? Math.sin(pi * surge.t / 0.44) : 0;
+            hero(
+              b2.h,
+              b2.cast || wind ? 0 : 1,
+              x,
+              455 - 9 * wind,
+              84 + 10 * wind,
+              wind ? Math.floor(surge.t * 52) : k,
+              b2.facing
+            );
           }
           if (b2.aim) {
             line(
@@ -3094,8 +3287,9 @@ aside:not(:empty) {
             else if (f.type === "boom") {
               const r = f.r * (0.4 + f.t * 1.4);
               rect(f.x - r, f.y - r, 2 * r, 2 * r, r, "#ff9b141a", "#ffdc6599", 3);
-            } else if (f.type !== "throw") drawFx(f);
+            } else if (f.type !== "throw") drawFx(f, b2);
           }
+          c.restore();
           rect(0, 0, 360, 76, 0, grad(0, 76, "#0e183bd9", "#0e183b00"));
           words(
             b2.mode === "endless" ? "\u65E0\u5C3D \xB7 \u7B2C " + b2.wave + " \u6CE2" : (b2.mode === "daily" ? "\u6BCF\u65E5 " : b2.mode === "replay" ? "\u91CD\u73A9 " : "") + "\u7B2C " + b2.stage + " \u5173",
@@ -3638,6 +3832,8 @@ aside:not(:empty) {
       (b.mode === "endless" ? btn("retire", "\u64A4\u79BB\u5E76\u7ED3\u7B97") : btn("camp", "\u56DE\u8425 \xB7 \u653E\u5F03\u672C\u573A\u6536\u76CA")) + btn("resume", "\u7EE7\u7EED\u6218\u6597", "main")
     );
   }
+  var freezeUntil = 0;
+  var lastHeavy = -1;
   function frame(now) {
     if (!b || paused) return;
     delta += Math.min(0.1, (now - last) / 1e3);
@@ -3647,7 +3843,13 @@ aside:not(:empty) {
       B.step(b, 1 / 120);
       delta -= 1 / 120;
     }
-    view.draw(b);
+    if (now >= freezeUntil || b.state !== "play") {
+      view.draw(b);
+      if (now - lastHeavy > 320 && b.fx.some((f) => f.t < 0.04 && (f.type === "wall" || b.w === 1 && f.crit)) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        lastHeavy = now;
+        freezeUntil = now + 42;
+      }
+    }
     if (b.kills > kills) tone(470);
     if (b.state === "play") return raf = requestAnimationFrame(frame);
     if (b.mode) return trialResult();
@@ -3704,6 +3906,7 @@ aside:not(:empty) {
   }
   function resume() {
     paused = false;
+    freezeUntil = 0;
     last = performance.now();
     delta = 0;
     hud();
