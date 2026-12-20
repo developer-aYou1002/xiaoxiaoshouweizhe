@@ -750,7 +750,11 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       }
     words('防线  ' + b.life + ' / ' + b.p.hp, 180, 512, 12)
     for (let i = 0; i < 4; i++) badge(i, b, names)
-    if (b.stage === 1 && time < 4) words('自动攻击 · 按住拖动瞄准', 180, 350, 14)
+    const tip = b.teaching ? require('./lessons').tip(b) : null
+    if (tip) {
+      rect(39, 315, 282, 31, 15, '#182548ed', '#ffe99e')
+      words(tip, 180, 330, 13, gold)
+    }
   }
   // 每人两行，每行 24 帧，头像与营地共用同一正面模型。
   function portrait(ctx, h, k, x, y, size) {

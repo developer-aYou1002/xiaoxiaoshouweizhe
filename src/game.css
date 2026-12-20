@@ -571,3 +571,40 @@ aside:not(:empty) {
   border-radius: 3cqw;
   margin: 2cqw 0;
 }
+.home .lesson {
+  align-self: center;
+  font-size: 3.6cqw;
+  min-height: 8.6cqw;
+  padding: 0 4cqw;
+  color: #ffefb0;
+  border-radius: 8cqw;
+  background: #14284ad9;
+  margin-top: 2cqw;
+}
+.lesson-go {
+  display: block;
+  margin: 2cqw auto 0;
+  font-size: 4cqw;
+}
+.reveal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+  margin: 1cqw 0;
+  padding: 2cqw;
+  background: radial-gradient(ellipse, #885529, #3d2962);
+  border: 1px solid #ffc863;
+  border-radius: 3cqw;
+  color: #fff3ac;
+}
+.reveal img {
+  width: 15cqw;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { animation: reveal 550ms ease-out; }
+  @keyframes reveal {
+    from { transform: scale(.75); opacity: .2; }
+    65% { transform: scale(1.03); filter: brightness(1.4); }
+  }
+}

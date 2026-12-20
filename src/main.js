@@ -1,3 +1,4 @@
+const lessons = require('./lessons')
 const icon = require('./icons')
 const Rewards = require('./rewards')
 const Endless = require('./endless')
@@ -59,6 +60,9 @@ function showGuard() {
   }
   idleRequest = requestAnimationFrame(animate)
 }
+function firstBattle() {
+  return !RANGER_DEMO && s.learning && !s.cleared && s.round === 1
+}
 function camp() {
   music.scene(0)
   b = null
@@ -96,6 +100,7 @@ function camp() {
   ]
   ui.innerHTML = `<nav>${coins()}<span>第 ${s.round} 周目</span>${sound()}</nav>
   <h1>小小守卫者</h1>
+  ${!RANGER_DEMO ? btn('lesson', '✦ ' + (s.learning && s.round === 1 ? '指引 · ' + lessons.current(s)[1] : '守卫手册') + ' ›', 'lesson') : ''}
   ${btn('work', icon('work') + '工坊', 'shortcut')}
   ${btn('guide-0', icon('guide') + '图鉴', 'shortcut guide')}
   ${btn('trials', icon('trials') + '挑战', 'shortcut trials')}
@@ -187,12 +192,22 @@ function rewards() {
   ui.querySelector('.list').scrollTop = top
 }
 function trials() {
+  if (firstBattle())
+    return panel(
+      '挑战大厅',
+      '<h2>首胜后开放</h2><p>每日挑战、无尽守卫和难度选择将在通过第一关后开放。章节重玩需要先通关对应章节。</p>',
+    )
   panel(
     '挑战大厅',
     Trials.page(s, btn) + Daily.menu(s, btn) + Endless.menu(s, btn) + Trials.replayMenu(s, btn),
   )
 }
 function workshop(tab = 'gear', scroll = 0) {
+  if (firstBattle())
+    return panel(
+      '守卫工坊',
+      '<h2>首胜后开放</h2><p>通过第一关后可以锻造装备、学习天赋、修筑城防和升级守卫绝技。</p>',
+    )
   panel('守卫工坊', stats() + W.page(s, tab, btn))
   ui.querySelector('.list').scrollTop = scroll
 }
@@ -222,10 +237,21 @@ function reward() {
     s.round === 1
       ? [...R.heroes, ...R.weapons, ['武器觉醒', 60]].filter((a) => a[1] === s.cleared).map((a) => a[0])
       : []
+  if (s.learning && s.round === 1 && s.cleared === 1 && !RANGER_DEMO) unlock.push('守卫工坊', '挑战大厅')
+  const portraits = [...heroes, ...arms]
+  const art = [...R.heroes, ...R.weapons].findIndex((a) => unlock.includes(a[0]))
+  const reveal = unlock.length
+    ? '<div class="reveal">' +
+      (art >= 0 ? img(portraits[art]) : '✦') +
+      '<b>已解锁</b>' +
+      unlock.join(' · ') +
+      '</div>'
+    : ''
   panel(
     '第 ' + s.cleared + ' 关胜利',
-    report(s.report) +
-      `<p>获得 ◆ ${p.coins}${unlock.length ? '　解锁 ' + unlock.join('、') : ''}</p><h2>${end ? '永久专精' : R.weapons[s.weapon][0] + '强化'} · 三选一</h2>` +
+    reveal +
+      report(s.report) +
+      `<p>获得 ◆ ${p.coins}</p>${s.learning && s.cleared === 1 ? '<small>选一项带入下一关，失守后强化仍保留。</small>' : ''}<h2>${end ? '永久专精' : R.weapons[s.weapon][0] + '强化'} · 三选一</h2>` +
       (end ? '' : Evo.target(s)) +
       p.options
         .map((id, i) => {
@@ -402,6 +428,17 @@ ui.onclick = (e) => {
   music.enable(!s.muted)
   if (cmd !== 'skill') music.cue(['buy', 'forge', 'pick'].includes(cmd) ? 'pick' : 'click')
   switch (cmd) {
+    case 'lesson':
+    case 'teaching':
+      if (cmd === 'teaching') {
+        s.learning = !s.learning
+        save()
+      }
+      return panel(
+        '守卫手册',
+        lessons.page(s, btn),
+        btn('teaching', s.learning ? '跳过引导' : '开启引导', 'small') + btn('camp', '返回营地', 'main'),
+      )
     case 'camp':
       return camp()
     case 'region':
@@ -502,6 +539,7 @@ ui.onclick = (e) => {
       return upgrades()
     case 'start':
       b = B.battle(s)
+      b.teaching = s.learning && s.round === 1 && !RANGER_DEMO
       save()
       return resume()
     case 'pause':

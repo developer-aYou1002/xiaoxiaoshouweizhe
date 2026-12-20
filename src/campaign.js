@@ -57,6 +57,7 @@ const master = ['锋芒 · 永久伤害 +5%', '迅捷 · 永久攻速 +3%', '洞
 function fresh() {
   return {
     version: 1,
+    learning: !trialMode,
     cleared: 0,
     gold: 0,
     hero: 0,
@@ -175,6 +176,7 @@ function validate(s) {
   if (
     !s ||
     s.version !== 1 ||
+    (s.learning !== undefined && typeof s.learning !== 'boolean') ||
     ![s.gold, s.cleared, s.round, s.rev, s.hero, s.weapon].every(count) ||
     (s.setbacks !== undefined && (!count(s.setbacks) || s.setbacks > 4)) ||
     !s.round ||
