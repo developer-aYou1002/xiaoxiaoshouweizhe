@@ -156,3 +156,37 @@ test('试装页18种组合、六个专属技能、章内换装及正式版隔离
   }
   assert.deepEqual(errors, [])
 })
+
+test('六名守卫无限连放绝技时，增援能入场且关卡可结算', async (t) => {
+  const browser = await chromium.launch({ channel: 'chrome' })
+  t.after(() => browser.close())
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  await p.addInitScript(require('./clock.cjs'))
+  await p.goto(process.env.LOADOUT_URL || pathToFileURL('ranger.html').href + '#7')
+  await p.waitForSelector('.home')
+  for (let h = 0; h < 6; h++) {
+    const result = await p.evaluate((h) => {
+      const click = (id) => document.querySelector('[data-do="' + id + '"]').click()
+      if (h) {
+        click('hero')
+        click('hero-' + h)
+      }
+      if (h === 1 || h === 2) {
+        click('weapon')
+        click('weapon-' + h)
+      }
+      click('start')
+      for (let i = 0; i < 60 && document.querySelector('[data-do=pause]'); i++) {
+        click('skill-3')
+        advance(10)
+      }
+      const text = document.querySelector('article').innerText
+      if (document.querySelector('[data-do=pick-0]')) click('pick-0')
+      return text
+    }, h)
+    assert.ok(result.includes('第 ' + (h + 1) + ' 关胜利'), heroes[h][0] + result)
+  }
+  assert.deepEqual(errors, [])
+})

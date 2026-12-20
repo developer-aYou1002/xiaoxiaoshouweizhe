@@ -127,7 +127,7 @@ npm start
 
 ## 发布检查与换机
 
-[当前正式战役](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/?v=work009) · [正式二维码](实机/正式战役扫码.png) · [试装版性能入口](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html?v=work009&perf=1#7) · [性能二维码](实机/真机测试扫码.png)
+[当前正式战役](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/?v=work009) · [正式二维码](实机/正式战役扫码.png) · [试装版性能入口](https://developer-ayou1002.github.io/xiaoxiaoshouweizhe/ranger.html?v=work009b&perf=1#7) · [性能二维码](实机/真机测试扫码.png)
 
 - 在营地点击标题下的「指引」或「守卫手册」，进入「本机存档」。换机前先导出 JSON，在新设备上选择文件，核对周目、通关数和金币后再确认。导入会替换本机进度，建议先导出当前记录。试装版不读写正式进度。
 - 主存档异常时读取上一次备份。如果两份均不可读，停止自动写入，确认导入有效文件后先保留原始坏档副本。多窗口进度冲突会阻止旧窗口保存。导出的文件只保存在本地，请自行保管。
@@ -136,3 +136,5 @@ npm start
 - 守卫在营地和战斗之间切换时回收上一组帧，怪物使用 192 帧最近使用缓存，复用画布。以 RGBA 每像素 4 字节计算，怪物帧缓冲上限约 18.75 MiB，不含浏览器和 GPU 额外开销。
 
 [六人绝技](实机/六人绝技.png) · [特性怪和首领](实机/敌人与首领.png) · [新手手册](实机/新手指引.png) · [强化和装备](实机/强化与装备.png)
+
+连续操作验证用 `node tests/continuous.cjs`。以 WebKit 打开试装第七套外观，启用声音，依次切换雷霆骑士、森林精灵、深渊领主与三件兵器，每 2.1 秒释放绝技。默认读取本地试装，也可指定 `LOADOUT_URL`。

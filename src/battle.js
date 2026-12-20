@@ -7,7 +7,7 @@ const waves = require('./waves')
 const R = require('./campaign')
 const { sin, cos, min, max, PI, hypot } = Math
 const distance = (a, b) => hypot(a.x - b.x, a.y - b.y)
-const active = (e) => !e.dead && e.y >= 15
+const active = (e) => !e.dead && !e.entering && e.y >= 15
 const clamp = (x, l, h) => min(h, max(l, x))
 function stats(s) {
   const l = (id) => R.level(s, id),
@@ -156,6 +156,8 @@ function spawn(b, y, lane) {
   )
   const enemy = {
     id,
+    // 试装可永久维持全场控制，屏外增援必须先进入可见、可攻击区。
+    entering: R.trialMode && (b.h === 1 || b.h === 4) && y < 0,
     x,
     base: x,
     y,
@@ -306,7 +308,12 @@ function advance(b, e, dt) {
     e.y += (206 - e.y) * dt * 2
     return
   }
-  if (b.frost > 0 || e.freeze > 0 || e.stun > 0 || (b.special > 0 && (b.h === 1 || b.h === 4))) return
+  if (e.entering && e.y >= 86) e.entering = false
+  if (
+    !e.entering &&
+    (b.frost > 0 || e.freeze > 0 || e.stun > 0 || (b.special > 0 && (b.h === 1 || b.h === 4)))
+  )
+    return
   if (mobs.update(b, e, dt, fx, strike, die)) return
   if (e.siege > 0 && (e.siege -= dt) <= 0) {
     e.cover = false

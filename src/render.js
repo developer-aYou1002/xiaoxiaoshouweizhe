@@ -163,7 +163,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       monsters && monsters(e, e.style ?? b.chapter, mode, k),
     )
     c.restore()
-    fxArt.bind(e, b)
+    if (!e.entering) fxArt.bind(e, b)
     fxArt.foe(e, b)
     if (e.bounty && !e.dead) words('◆', e.x + 17, e.y - 8, 16, gold)
     if (e.cover && !e.dead) {
@@ -192,7 +192,7 @@ module.exports = (c, [bg, sprites, maps, extra, atlas, idle]) => {
       words(e.fuse ? Math.ceil(e.fuse) : label, x, y, 13, white, 1)
       if (e.fuse) rect(e.x - 30, e.y + 25, (60 * e.fuse) / 1.45, 4, 2, '#ff382e')
     }
-    if ((frost > 0 || e.freeze > 0 || (b.special > 0 && b.h === 1)) && !e.dead)
+    if (!e.entering && (frost > 0 || e.freeze > 0 || (b.special > 0 && b.h === 1)) && !e.dead)
       poly(
         [
           [-17, 9],

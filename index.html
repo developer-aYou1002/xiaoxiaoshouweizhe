@@ -1371,7 +1371,7 @@ aside:not(:empty) {
       var R2 = require_campaign();
       var { sin, cos, min, max, PI, hypot } = Math;
       var distance = (a, b2) => hypot(a.x - b2.x, a.y - b2.y);
-      var active = (e) => !e.dead && e.y >= 15;
+      var active = (e) => !e.dead && !e.entering && e.y >= 15;
       var clamp = (x, l, h) => min(h, max(l, x));
       function stats2(s2) {
         const l = (id) => R2.level(s2, id), w = s2.weapon, h = s2.hero, c = s2.cards, m = s2.master;
@@ -1490,6 +1490,8 @@ aside:not(:empty) {
         );
         const enemy = {
           id,
+          // 试装可永久维持全场控制，屏外增援必须先进入可见、可攻击区。
+          entering: R2.trialMode && (b2.h === 1 || b2.h === 4) && y < 0,
           x,
           base: x,
           y,
@@ -1634,7 +1636,9 @@ aside:not(:empty) {
           e.y += (206 - e.y) * dt * 2;
           return;
         }
-        if (b2.frost > 0 || e.freeze > 0 || e.stun > 0 || b2.special > 0 && (b2.h === 1 || b2.h === 4)) return;
+        if (e.entering && e.y >= 86) e.entering = false;
+        if (!e.entering && (b2.frost > 0 || e.freeze > 0 || e.stun > 0 || b2.special > 0 && (b2.h === 1 || b2.h === 4)))
+          return;
         if (mobs.update(b2, e, dt, fx, strike, die)) return;
         if (e.siege > 0 && (e.siege -= dt) <= 0) {
           e.cover = false;
@@ -3590,7 +3594,7 @@ aside:not(:empty) {
             monsters && monsters(e, e.style ?? b2.chapter, mode, k)
           );
           c.restore();
-          fxArt.bind(e, b2);
+          if (!e.entering) fxArt.bind(e, b2);
           fxArt.foe(e, b2);
           if (e.bounty && !e.dead) words("\u25C6", e.x + 17, e.y - 8, 16, gold);
           if (e.cover && !e.dead) {
@@ -3617,7 +3621,7 @@ aside:not(:empty) {
             words(e.fuse ? Math.ceil(e.fuse) : label, x, y, 13, white, 1);
             if (e.fuse) rect(e.x - 30, e.y + 25, 60 * e.fuse / 1.45, 4, 2, "#ff382e");
           }
-          if ((frost > 0 || e.freeze > 0 || b2.special > 0 && b2.h === 1) && !e.dead)
+          if (!e.entering && (frost > 0 || e.freeze > 0 || b2.special > 0 && b2.h === 1) && !e.dead)
             poly(
               [
                 [-17, 9],
